@@ -176,6 +176,12 @@ cargo test --release
 | `crates/pareniste-web` | prohlížeč pro web (WASM) a komponenta `pareniste.js` |
 | `docs` | architektura, vývoj enginu mezi čísly, návod ke komponentě |
 
+## Verze
+
+Do verze 1.0 udává číslo verze, do kterého čísla Pařeniště je prohlížeč po pixelech otestovaný:
+**0.4.x** = čísla 1-4, 0.5.x = do čísla 5 a tak dál. Třetí číslo jsou opravy a vylepšení
+bez nového čísla diskmagu.
+
 ## Licence
 
 GNU GPL verze 3 nebo novější (GPL-3.0-or-later), plný text v [`LICENSE`](LICENSE).

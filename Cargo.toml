@@ -5,7 +5,7 @@ members = ["crates/*"]
 [workspace.package]
 edition = "2024"
 license = "GPL-3.0-or-later"
-version = "0.1.0"
+version = "0.4.0"
 
 # testy (otisky vsech stranek) jinak trvaji v debug rezimu desitky sekund
 [profile.test]

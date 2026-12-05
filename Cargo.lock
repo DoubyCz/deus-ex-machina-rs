@@ -965,18 +965,18 @@ dependencies = [
 
 [[package]]
 name = "machina-cli"
-version = "0.1.0"
+version = "0.4.0"
 dependencies = [
  "machina-core",
 ]
 
 [[package]]
 name = "machina-core"
-version = "0.1.0"
+version = "0.4.0"
 
 [[package]]
 name = "machina-present"
-version = "0.1.0"
+version = "0.4.0"
 dependencies = [
  "machina-core",
  "pollster",
@@ -1535,7 +1535,7 @@ dependencies = [
 
 [[package]]
 name = "pareniste"
-version = "0.1.0"
+version = "0.4.0"
 dependencies = [
  "cpal",
  "image",
@@ -1547,7 +1547,7 @@ dependencies = [
 
 [[package]]
 name = "pareniste-web"
-version = "0.1.0"
+version = "0.4.0"
 dependencies = [
  "machina-core",
  "wasm-bindgen",
