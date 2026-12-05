@@ -1,7 +1,7 @@
 //! Pareniste v prohlizeci (WASM): tenka vrstva nad spolecnym prohlizecem z jadra
 //! (`machina_core::viewer`, stejny kod jako Linuxova aplikace: navigace, prechody stranek,
 //! paralaxa, scroll originalu s kolečkem, zvuky, skladani snimku). Snimek se sklada na CPU
-//! ve WASM a stranka (`www/pareniste.js`) ho prenese do platna; zvuky prehrava pres Web Audio.
+//! ve WASM a stranka (`www/deus-ex-machina.js`) ho prenese do platna; zvuky prehrava pres Web Audio.
 //!
 //! Data cisel jsou komercni: stranka je nacte z cesty, kterou ji da implementator, do WASM se nic
 //! nevklada. Systemove soubory Machiny (`data/dm.dm`: pisma, naraz) jsou soucasti programu jako

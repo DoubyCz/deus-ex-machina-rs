@@ -470,6 +470,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c87e182de0887fd5361989c677c4e8f5000cd9491d6d563161a8f3a5519fc7f"
 
 [[package]]
+name = "deus-ex-machina-web"
+version = "0.4.0"
+dependencies = [
+ "machina-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "dispatch"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1543,14 +1551,6 @@ dependencies = [
  "machina-present",
  "softbuffer",
  "winit",
-]
-
-[[package]]
-name = "pareniste-web"
-version = "0.4.0"
-dependencies = [
- "machina-core",
- "wasm-bindgen",
 ]
 
 [[package]]

@@ -1,5 +1,5 @@
 [package]
-name = "pareniste-web"
+name = "deus-ex-machina-web"
 description = "Pareniste v prohlizeci (WASM): prohlizec cisla nad machina-core, kresleni do platna"
 edition.workspace = true
 license.workspace = true

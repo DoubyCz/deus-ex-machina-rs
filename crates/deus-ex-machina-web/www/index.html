@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pařeniště (WASM)</title>
-<script type="module" src="pareniste.js"></script>
+<script type="module" src="deus-ex-machina.js"></script>
 <style>
   body { margin: 0; background: #1b1d22; color: #ddd; font: 16px/1.5 sans-serif; }
   main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
@@ -14,7 +14,7 @@
 <body>
 <main>
   <h1>Pařeniště</h1>
-  <p>Ukázka vložení do stránky: komponenta <code>&lt;pareniste-cislo&gt;</code> s cestou k číslu.
+  <p>Ukázka vložení do stránky: komponenta <code>&lt;deus-ex-machina&gt;</code> s cestou k číslu.
      Tlačítkem vpravo nahoře jde přes celou obrazovku.</p>
   <div id="lista">
     <label>Číslo <select id="vyber"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
@@ -22,7 +22,7 @@
   </div>
 
   <!-- tohle vloží implementátor: skript nahoře a prvek s cestou k číslu -->
-  <pareniste-cislo id="cislo" src="../../CISLA_PARENISTE/rozbalene/PAR03/PARENI03.EXE"></pareniste-cislo>
+  <deus-ex-machina id="cislo" src="../../CISLA_PARENISTE/rozbalene/PAR03/PARENI03.EXE"></deus-ex-machina>
 </main>
 <script type="module">
 const c = document.getElementById('cislo');

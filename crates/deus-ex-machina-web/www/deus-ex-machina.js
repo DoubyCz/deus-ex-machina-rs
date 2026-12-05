@@ -1,8 +1,9 @@
-// Pařeniště jako komponenta stránky (Web Component).
+// Deus ex Machina RS jako komponenta stránky (Web Component): prohlížeč diskmagů pro engine
+// Deus ex Machina (zatím otestováno na číslech 1-4 Pařeniště).
 //
 // Použití:
-//   <script type="module" src="pareniste.js"></script>
-//   <pareniste-cislo src="data/PAR03/PARENI03.EXE"></pareniste-cislo>
+//   <script type="module" src="deus-ex-machina.js"></script>
+//   <deus-ex-machina src="data/PAR03/PARENI03.EXE"></deus-ex-machina>
 //
 // Atributy:
 //   src        cesta k EXE čísla (povinné; změna = otevře jiné číslo)
@@ -18,10 +19,10 @@
 // Velikost: podle prvku (výchozí šířka 100 %, poměr 4:3); obraz vyplní celou plochu prvku.
 // WASM se načte ze složky `pkg/` vedle tohoto souboru.
 
-import init, { Web } from './pkg/pareniste_web.js';
+import init, { Web } from './pkg/deus_ex_machina_web.js';
 
 let wasm = null;
-const WASM = new URL('./pkg/pareniste_web_bg.wasm', import.meta.url);
+const WASM = new URL('./pkg/deus_ex_machina_web_bg.wasm', import.meta.url);
 
 // stazeni souboru s prubehem: `prubeh(stazeno, celkem)`; celkem = 0, kdyz ho server nehlasi
 async function stahni(url, prubeh) {
@@ -54,7 +55,7 @@ const zvuk = () => {
   return audio;
 };
 
-class ParenisteCislo extends HTMLElement {
+class DeusExMachina extends HTMLElement {
   static observedAttributes = ['src', 'dat', 'efekty', 'celaobrazovka'];
 
   constructor() {
@@ -184,7 +185,7 @@ class ParenisteCislo extends HTMLElement {
     if (!src) return;
     const id = ++this.loading;
     // ukazatel nacitani: na webu se stahuje WASM (1,6 MB) a data cisla, zpracovani je rychle
-    this.stav.innerHTML = '<span>Načítám Pařeniště…</span><div class="pruh"><i></i></div>'
+    this.stav.innerHTML = '<span>Načítám diskmag…</span><div class="pruh"><i></i></div>'
       + '<div class="autor"><b>Deus ex Machina RS</b>, reimplementace originálního enginu Deus ex Machina<br>'
       + 'od Štěpána Hrbka v jazyce Rust<br>'
       + 'autor Jiří Doubravský, <a href="https://github.com/DoubyCz/deus-ex-machina-rs" target="_blank" rel="noopener">github.com/DoubyCz/deus-ex-machina-rs</a></div>';
@@ -197,13 +198,13 @@ class ParenisteCislo extends HTMLElement {
       for (const [a, b] of stav.values()) { s += a; c += Math.max(a, b); }
       const pct = c ? Math.min(100, Math.round(s * 100 / c)) : 0;
       pruh.style.width = `${pct}%`;
-      text.textContent = `Načítám Pařeniště… ${pct} %`;
+      text.textContent = `Načítám diskmag… ${pct} %`;
     };
     try {
       const datUrl = this.getAttribute('dat') ?? src.replace(/\.exe$/i, '.DAT');
       const [, exe, dat] = await Promise.all([
         wasm ? null : (wasm = stahni(WASM, prubeh('wasm')).then(b => {
-          if (!b) throw new Error('pkg/pareniste_web_bg.wasm nenalezeno');
+          if (!b) throw new Error('pkg/deus_ex_machina_web_bg.wasm nenalezeno');
           return init({ module_or_path: b });
         }).catch(e => { wasm = null; throw e; })),
         stahni(src, prubeh('exe')),
@@ -275,4 +276,4 @@ class ParenisteCislo extends HTMLElement {
   }
 }
 
-customElements.define('pareniste-cislo', ParenisteCislo);
+customElements.define('deus-ex-machina', DeusExMachina);

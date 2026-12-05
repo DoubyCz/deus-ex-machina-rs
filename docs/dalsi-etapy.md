@@ -75,17 +75,17 @@ a s posouzením pocitu, protože sahá na pocit ze scrollu.
 
 ## Webová verze (WASM)
 Jádro (`machina-core`) se pro `wasm32-unknown-unknown` překládá.
-- [x] První verze `crates/pareniste-web` (5. 12. 2026): prohlížeč čísla 1-4 nad `machina-core`,
+- [x] První verze `crates/deus-ex-machina-web` (5. 12. 2026): prohlížeč čísla 1-4 nad `machina-core`,
       snímek skládá CPU ve WASM do plátna (stránka přes celé okno, paralaxa, původní kurzor,
       stmívání, odkazy, pravé tlačítko zpět, kolečko, zóny, šipky). Kreslí se jen při pohybu.
       Sestavení a lokální server: `tools/web.sh` (http://127.0.0.1:8094/target/web/), data čísel
       z `CISLA_PARENISTE` přes server, do WASM se nevkládají. WASM 1,6 MB (z toho 1,5 MB písma
       Machiny z `data/dm.dm`). Ověřeno v Chrome.
-- [x] Komponenta `<pareniste-cislo src="...">` pro snadné vložení do stránky
+- [x] Komponenta `<deus-ex-machina src="...">` pro snadné vložení do stránky
       ([`web-komponenta.md`](web-komponenta.md)), paralaxa a stránkové prolínání (výpočty
       sdílené s Linuxem v `machina_core::par94fx`)
 - [ ] Zvuk, shell s výběrem čísel, MiniHelp a dotyk na webu
-- [ ] `pareniste-web`: winit + WebGPU (`machina-present` s backendem `webgpu` místo Vulkanu)
+- [ ] `deus-ex-machina-web`: winit + WebGPU (`machina-present` s backendem `webgpu` místo Vulkanu)
 - [ ] Načtení čísla od uživatele (přetažení nebo výběr souboru); data čísel se do aplikace nevkládají
 - [ ] Zvuk přes Web Audio (`cpal`)
 

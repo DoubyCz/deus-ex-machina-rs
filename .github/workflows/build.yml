@@ -33,8 +33,8 @@ jobs:
         run: tools/web.sh --jen
       - uses: actions/upload-artifact@v7
         with:
-          name: pareniste-web
-          path: target/web/pareniste-web.zip
+          name: deus-ex-machina-web
+          path: target/web/deus-ex-machina-web.zip
 
   linux:
     # starsi glibc: binarka pobezi i na starsich distribucich
@@ -87,6 +87,6 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           files: |
-            pareniste-web.zip
+            deus-ex-machina-web.zip
             Pareniste-x86_64.AppImage
             pareniste-linux-x86_64.tar.gz

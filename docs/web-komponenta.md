@@ -1,4 +1,4 @@
-# Pařeniště na webu: komponenta `<pareniste-cislo>`
+# Pařeniště na webu: komponenta `<deus-ex-machina>`
 
 Webová verze je samostatná komponenta stránky (Web Component). Implementátor (například admin
 webu se starými hrami a časopisy) do stránky vloží skript a prvek s cestou k datům konkrétního
@@ -7,14 +7,14 @@ obrazovku. Zpět klávesou Esc, nebo tlačítkem vpravo nahoře: po zapnutí cel
 vidět 3 sekundy, pak zmizí a ukáže se znovu po najetí myší do pravého horního rohu:
 
 ```html
-<script type="module" src="pareniste/pareniste.js"></script>
-<pareniste-cislo src="data/PAR03/PARENI03.EXE"></pareniste-cislo>
+<script type="module" src="deus-ex-machina/deus-ex-machina.js"></script>
+<deus-ex-machina src="data/PAR03/PARENI03.EXE"></deus-ex-machina>
 ```
 
 ## Co nahrát na server
-Balíček `target/web/pareniste-web.zip` (vyrobí ho `tools/web.sh --jen`), obsahuje:
-- `pareniste.js` (komponenta),
-- `pkg/pareniste_web.js` a `pkg/pareniste_web_bg.wasm` (WASM, 1,6 MB, z toho 1,5 MB písma Machiny),
+Balíček `target/web/deus-ex-machina-web.zip` (vyrobí ho `tools/web.sh --jen`), obsahuje:
+- `deus-ex-machina.js` (komponenta),
+- `pkg/deus_ex_machina_web.js` a `pkg/deus_ex_machina_web_bg.wasm` (WASM, 1,6 MB, z toho 1,5 MB písma Machiny),
 - `NAVOD.md` (tento návod).
 
 Komponenta načítá `pkg/` vedle sebe, takže stačí zachovat tuto strukturu. Data čísla (EXE a
@@ -30,14 +30,14 @@ případně `.DAT`) leží kdekoli, kam ukazuje `src`. Server musí posílat `.w
 | `celaobrazovka` | `vyp` = skrýt tlačítko celé obrazovky |
 
 Metoda `prvek.celaObrazovka()` přepne celou obrazovku i z vlastního tlačítka stránky.
-Tlačítko jde stylovat přes `pareniste-cislo::part(celaobrazovka)`.
+Tlačítko jde stylovat přes `deus-ex-machina::part(celaobrazovka)`.
 
 Komponenta nemá vlastní menu nastavení. Kdo chce návštěvníkům nabídnout vypnutí efektů,
 udělá si vlastní přepínač ve stránce a mění atribut `efekty`:
 
 ```html
 <label><input type="checkbox" checked
-  onchange="document.querySelector('pareniste-cislo').setAttribute('efekty', this.checked ? 'zap' : 'vyp')">
+  onchange="document.querySelector('deus-ex-machina').setAttribute('efekty', this.checked ? 'zap' : 'vyp')">
   Paralaxa a animované přechody</label>
 ```
 
@@ -47,7 +47,7 @@ Prohlížeč se nemusí načítat hned se stránkou. Například náhled titulky
 a stránka na ni plynule sjede. Kdo diskmag nespustí, nic navíc nestahuje.
 
 ```html
-<a href="#prohlizec" class="nahled" data-pareniste-start>
+<a href="#prohlizec" class="nahled" data-dm-start>
   <img src="obalka.gif" alt="Pařeniště 3"><span class="spustit">▶ Spustit diskmag</span>
 </a>
 ...
@@ -62,13 +62,13 @@ a stránka na ni plynule sjede. Kdo diskmag nespustí, nic navíc nestahuje.
   .nahled:hover .spustit { opacity: 1; }
 </style>
 <script type="module">
-document.querySelector('[data-pareniste-start]').addEventListener('click', async e => {
+document.querySelector('[data-dm-start]').addEventListener('click', async e => {
   e.preventDefault();
   const misto = document.getElementById('prohlizec');
-  let p = misto.querySelector('pareniste-cislo');
+  let p = misto.querySelector('deus-ex-machina');
   if (!p) {
-    await import('/pareniste/pareniste.js');
-    p = document.createElement('pareniste-cislo');
+    await import('/deus-ex-machina/deus-ex-machina.js');
+    p = document.createElement('deus-ex-machina');
     p.setAttribute('src', '/data/pareniste/PAR03/PARENI03.EXE');
     misto.append(p);
     document.querySelector('.galerie')?.remove();
@@ -81,7 +81,7 @@ document.querySelector('[data-pareniste-start]').addEventListener('click', async
 
 ## Načítání
 Na webu chvíli trvá stažení (WASM 1,6 MB a data čísla 1-2 MB); zpracování je pak otázkou
-milisekund. Komponenta mezitím ukazuje "Načítám Pařeniště… N %" s pruhem podle skutečně
+milisekund. Komponenta mezitím ukazuje "Načítám diskmag… N %" s pruhem podle skutečně
 stažených bajtů (WASM i data čísla dohromady). Pod pruhem je název prohlížeče (Deus ex Machina RS),
 autor a odkaz na GitHub.
 

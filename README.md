@@ -59,9 +59,9 @@ Prohlížeč je samostatná komponenta stránky (Web Component). Nepotřebuje ž
 serverový kód: stačí nahrát tři statické soubory, data čísla a do stránky vložit dva řádky.
 
 ### 1. Stáhnout balíček
-Z [Releases](../../releases) stáhněte `pareniste-web.zip`. Obsahuje:
-- `pareniste.js` (komponenta),
-- `pkg/pareniste_web.js` a `pkg/pareniste_web_bg.wasm` (prohlížeč, 1,6 MB),
+Z [Releases](../../releases) stáhněte `deus-ex-machina-web.zip`. Obsahuje:
+- `deus-ex-machina.js` (komponenta),
+- `pkg/deus_ex_machina_web.js` a `pkg/deus_ex_machina_web_bg.wasm` (prohlížeč, 1,6 MB),
 - `NAVOD.md` (podrobný návod).
 
 ### 2. Nahrát na server
@@ -69,9 +69,9 @@ Soubory nahrajte se zachovanou strukturou (komponenta hledá `pkg/` vedle sebe) 
 čísel, která máte k dispozici. Například:
 
 ```
-/pareniste/pareniste.js
-/pareniste/pkg/pareniste_web.js
-/pareniste/pkg/pareniste_web_bg.wasm
+/deus-ex-machina/deus-ex-machina.js
+/deus-ex-machina/pkg/deus_ex_machina_web.js
+/deus-ex-machina/pkg/deus_ex_machina_web_bg.wasm
 /data/pareniste/PAR03/PARENI03.EXE
 /data/pareniste/PAR03/PARENI03.DAT
 ```
@@ -82,9 +82,9 @@ jinak musí server dat povolit CORS.
 
 ### 3. Vložit do stránky
 ```html
-<script type="module" src="/pareniste/pareniste.js"></script>
+<script type="module" src="/deus-ex-machina/deus-ex-machina.js"></script>
 
-<pareniste-cislo src="/data/pareniste/PAR03/PARENI03.EXE"></pareniste-cislo>
+<deus-ex-machina src="/data/pareniste/PAR03/PARENI03.EXE"></deus-ex-machina>
 ```
 
 `src` je cesta k EXE souboru čísla (u čísel 1-4 `PARENI0x.EXE`, vedle něj případně `.DAT`).
@@ -105,7 +105,7 @@ prvku. Komponenta posílá události `stranka` (jméno nové stránky) a `chyba`
 Vlastní ovládání mimo komponentu, například přepínač efektů:
 ```html
 <label><input type="checkbox" checked
-  onchange="document.querySelector('pareniste-cislo').setAttribute('efekty', this.checked ? 'zap' : 'vyp')">
+  onchange="document.querySelector('deus-ex-machina').setAttribute('efekty', this.checked ? 'zap' : 'vyp')">
   Paralaxa a animované přechody</label>
 ```
 
@@ -159,7 +159,7 @@ cargo build --release -p pareniste
 # webový balíček (potřebuje wasm-bindgen-cli 0.2.130 a wasm-opt z binaryen)
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.130
-tools/web.sh --jen          # výstup v target/web, balíček target/web/pareniste-web.zip
+tools/web.sh --jen          # výstup v target/web, balíček target/web/deus-ex-machina-web.zip
 tools/web.sh                # navíc spustí lokální server na http://127.0.0.1:8094/target/web/
 
 # testy (s daty čísel v CISLA_PARENISTE/rozbalene ověří i vzhled všech stránek)
@@ -173,7 +173,7 @@ cargo test --release
 | `crates/machina-core` | jádro bez grafiky a souborů: formáty, sazba stránek, scroll, palety, efekty a celý prohlížeč čísla (navigace, přechody, zvuky, skládání snímku); společné pro web i Linux |
 | `crates/machina-present` | kreslení snímku na grafické kartě (Vulkan) |
 | `crates/pareniste` | aplikace pro Linux |
-| `crates/pareniste-web` | prohlížeč pro web (WASM) a komponenta `pareniste.js` |
+| `crates/deus-ex-machina-web` | prohlížeč pro web (WASM) a komponenta `deus-ex-machina.js` |
 | `docs` | architektura, vývoj enginu mezi čísly, návod ke komponentě |
 
 ## Verze
