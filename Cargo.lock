@@ -471,7 +471,7 @@ checksum = "0c87e182de0887fd5361989c677c4e8f5000cd9491d6d563161a8f3a5519fc7f"
 
 [[package]]
 name = "deus-ex-machina-web"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "machina-core",
  "wasm-bindgen",
@@ -973,18 +973,18 @@ dependencies = [
 
 [[package]]
 name = "machina-cli"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "machina-core",
 ]
 
 [[package]]
 name = "machina-core"
-version = "0.4.1"
+version = "0.4.2"
 
 [[package]]
 name = "machina-present"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "machina-core",
  "pollster",
@@ -1543,7 +1543,7 @@ dependencies = [
 
 [[package]]
 name = "pareniste"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "cpal",
  "image",
