@@ -11,7 +11,7 @@
 use std::num::NonZeroU64;
 
 /// Velikost parametru snimku v bajtech (`Params` v `shader.wgsl`).
-const PARAMS_SIZE: u64 = 112;
+const PARAMS_SIZE: u64 = 160;
 
 /// Polohy posunu v pevne radove carce 1/256 bodu: spolecne s CPU cestami v jadre.
 pub use machina_core::par94fx::{fixed, fixed_point};
@@ -50,11 +50,13 @@ pub struct PageFrame {
     pub content_alpha: u32,
     /// Strankove prolinani, kdyz bezi.
     pub sweep: Option<Sweep>,
+    /// Zvetseny obrazek (klik na obrazek), kdyz je.
+    pub zoom: Option<machina_core::par94fx::ZoomFrame>,
 }
 
 impl Default for PageFrame {
     fn default() -> Self {
-        Self { screen: (0, 0), scroll: (0.0, 0.0), bg_scroll: (0.0, 0.0), cursor: None, brightness: 256, content_alpha: 256, sweep: None }
+        Self { screen: (0, 0), scroll: (0.0, 0.0), bg_scroll: (0.0, 0.0), cursor: None, brightness: 256, content_alpha: 256, sweep: None, zoom: None }
     }
 }
 
@@ -74,6 +76,9 @@ struct Params {
     sweep: [i32; 4],
     content_alpha: i32,
     pad: [i32; 3],
+    zoom_src: [i32; 4],
+    zoom_dst: [i32; 4],
+    zoom: [i32; 4],
 }
 
 impl Params {
@@ -97,6 +102,9 @@ impl Params {
             b.extend_from_slice(&v.to_le_bytes());
         }
         for v in self.sweep.iter().chain(std::iter::once(&self.content_alpha)).chain(&self.pad) {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        for v in self.zoom_src.iter().chain(&self.zoom_dst).chain(&self.zoom) {
             b.extend_from_slice(&v.to_le_bytes());
         }
         b
@@ -413,6 +421,9 @@ impl Presenter {
             sweep: f.sweep.map_or([0; 4], |s| [s.other_weight.clamp(0, 256), s.blur.max(0), 0, 1]),
             content_alpha: f.content_alpha.min(256) as i32,
             pad: [0; 3],
+            zoom_src: f.zoom.map_or([0; 4], |z| [z.src.0, z.src.1, z.src.2, z.src.3]),
+            zoom_dst: f.zoom.map_or([0; 4], |z| [z.dst.0, z.dst.1, z.dst.2.max(1), z.dst.3.max(1)]),
+            zoom: f.zoom.map_or([0; 4], |z| [z.dim, 1, 0, 0]),
         };
         self.queue.write_buffer(&self.params, 0, &p.bytes());
     }

@@ -150,6 +150,9 @@ impl Viewer {
         let other = sweep.zip(self.sweep.as_ref()).map(|((_, s), t)| (s, self.texture.get(t.other_tex), &t.other_bg));
         let (obx, oby) = other.map_or((0.0, 0.0), |(s, _, _)| s.other_bg_scroll);
         let alpha = if overlay.is_some() { 256 } else { self.content_alpha() };
+        // zvetseny obrazek (pod dialogem ne)
+        let zoom = if overlay.is_none() { self.zoom_frame((stride as u32, (buf.len() / stride.max(1)) as u32), (ox, oy, vw, vh)) } else { None };
+        let scale = |c: u32, k: u32| [16, 8, 0].iter().fold(0, |a, &s| a | (((c >> s & 0xFF) * k / 256) << s));
         let (vw_i, vh_i) = (i64::from(vw.max(1)), i64::from(vh.max(1)));
         // bod obrazovky a bod stranky pro kazdy sloupec okna; stejne jako shader: cela cast
         // zaokrouhlena dolu v celych cislech (i vlevo od obrazovky), desetinna zvlast
@@ -177,7 +180,7 @@ impl Viewer {
             let poby = fixed_point(si_y, rem_y, vh_i, oby);
             let row = &mut buf[y as usize * stride..][..stride];
             let page_row = (0..self.page.height).contains(&py).then(|| &self.page.pixels[(py * self.page.width) as usize..][..self.page.width as usize]);
-            for (out, &(screen_x, px, pbx, pobx)) in row.iter_mut().zip(&cols) {
+            for (xi, (out, &(screen_x, px, pbx, pobx))) in row.iter_mut().zip(&cols).enumerate() {
                 let pc = page_row.and_then(|r| r.get(px as usize)).copied().filter(|_| px >= 0).unwrap_or(0);
                 // pozadi; pri prolinani obe pozadi (posunuta, rozmazana) prolnuta jako v shaderu
                 let back = match other {
@@ -185,6 +188,16 @@ impl Viewer {
                     None => self.bg[usize::from(par94tex::at(tex, pbx, pby))] & 0x00FF_FFFF,
                 };
                 let mut c = if pc == 0 { back } else { mix(back, pc & 0x00FF_FFFF, alpha) };
+                if let Some(z) = zoom {
+                    c = match z.source(xi as i32, y as i32) {
+                        // obrazek: pixel stranky (pruhledne = cerne)
+                        Some((zx, zy)) => {
+                            let inside = (0..self.page.width).contains(&zx) && (0..self.page.height).contains(&zy);
+                            if inside { self.page.pixels[(zy * self.page.width + zx) as usize] & 0x00FF_FFFF } else { 0 }
+                        }
+                        None => scale(c, z.dim as u32),
+                    };
+                }
                 let cur_px = cursor.and_then(|(cur, (mx, my))| {
                     let (cx, cy) = (screen_x - mx, screen_y - my);
                     ((0..CURSOR_W as i32).contains(&cx) && (0..CURSOR_H as i32).contains(&cy))

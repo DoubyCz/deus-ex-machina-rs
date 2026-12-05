@@ -110,7 +110,7 @@ fn gpu_stejne_jako_cpu() {
             v.mouse = Some(mouse);
             let mut cpu = vec![0u32; (w * h) as usize];
             v.draw_scaled(&mut cpu, w as usize, vp, None);
-            let out = gpu.render_offscreen(w, h, vp, machina_present::Layer::Page, &v.gpu_frame(w, vp));
+            let out = gpu.render_offscreen(w, h, vp, machina_present::Layer::Page, &v.gpu_frame((w, h), vp));
             let diff = cpu.iter().zip(&out).filter(|(a, b)| a != b).count();
             assert_eq!(diff, 0, "{w}x{h} jas {jas} mys {mouse:?}: GPU se lisi od CPU v {diff} pixelech");
         }
@@ -143,7 +143,7 @@ fn gpu_paralaxa() {
         let plain = draw(&v);
         v.parallax = Some(k);
         let cpu = draw(&v);
-        let out = gpu.render_offscreen(w, h, vp, machina_present::Layer::Page, &v.gpu_frame(w, vp));
+        let out = gpu.render_offscreen(w, h, vp, machina_present::Layer::Page, &v.gpu_frame((w, h), vp));
         let diff = cpu.iter().zip(&out).filter(|(a, b)| a != b).count();
         assert_eq!(diff, 0, "paralaxa {k} {pos:?}: GPU se lisi od CPU v {diff} pixelech");
         let moved = cpu.iter().zip(&plain).filter(|(a, b)| a != b).count();
@@ -189,7 +189,7 @@ fn gpu_prolinani() {
             gpu.set_other_background(otex, opal);
             let mut cpu = vec![0u32; (w * h) as usize];
             v.draw_scaled(&mut cpu, w as usize, vp, None);
-            let out = gpu.render_offscreen(w, h, vp, machina_present::Layer::Page, &v.gpu_frame(w, vp));
+            let out = gpu.render_offscreen(w, h, vp, machina_present::Layer::Page, &v.gpu_frame((w, h), vp));
             let diff = cpu.iter().zip(&out).filter(|(a, b)| a != b).count();
             assert_eq!(diff, 0, "zpet {back} k {k}: GPU se lisi od CPU v {diff} pixelech");
             let changed = cpu.iter().zip(&still).filter(|(a, b)| a != b).count();
@@ -245,7 +245,7 @@ fn gpu_vsechny_stranky() {
             gpu.set_background(tex, pal);
             let mut cpu = vec![0u32; (w * h) as usize];
             v.draw_scaled(&mut cpu, w as usize, vp, None);
-            let out = gpu.render_offscreen(w, h, vp, machina_present::Layer::Page, &v.gpu_frame(w, vp));
+            let out = gpu.render_offscreen(w, h, vp, machina_present::Layer::Page, &v.gpu_frame((w, h), vp));
             let diff = cpu.iter().zip(&out).filter(|(a, b)| a != b).count();
             if diff > 0 {
                 let i = cpu.iter().zip(&out).position(|(a, b)| a != b).unwrap_or(0);
@@ -525,5 +525,90 @@ fn prazdno_pod_obsahem() {
         for x in v.iter().filter(|x| x.1.starts_with("rec") || x.1 == "news" || x.1 == "retrib").take(6) {
             eprintln!("   {} konec {} obsah do {} prazdno {}", x.1, x.2, x.3, x.0);
         }
+    }
+}
+
+/// Zvetseni obrazku: klik na obrazek ho animovane zvetsi pres obrazovku (stranka zustava),
+/// dalsi klik ho vrati; GPU = CPU v kazde fazi.
+#[test]
+fn zvetseni_obrazku() {
+    use crate::viewer::{Button, GpuFrame};
+    let exe = root().join("CISLA_PARENISTE/rozbalene/PAR04/PARENI04.EXE");
+    let Some(issue) = crate::load_issue(&exe) else { return };
+    let gpu = machina_present::Presenter::headless();
+    let (w, h) = (1200u32, 900u32);
+    let (vp, view_h) = crate::present::issue_viewport(w, h);
+    let mut v = crate::viewer::open(issue, "retrib", None);
+    v.fixed_brightness = Some(256);
+    v.set_view_height(view_h);
+    let r = *v.page_images().first().expect("retrib ma obrazky");
+    v.tick(0.0);
+    v.mouse = Some((r.x + r.w / 2 - 76, r.y + r.h / 2));
+    v.click(Button::Left, 1000.0);
+    assert!(v.zoomed(), "klik na obrazek ho zvetsi");
+    let mut gpu = gpu;
+    if let Some(g) = &mut gpu {
+        let (px, pw, ph, tex, pal) = v.gpu_page();
+        g.set_page(px, pw, ph);
+        g.set_background(tex, pal);
+        g.set_cursor(&v.cursor_pixels().expect("kurzor"), 8, 16);
+    }
+    for (t, cekej) in [(1150.0, "polovina"), (1400.0, "cele"), (1650.0, "zpet")] {
+        if t > 1500.0 && !v.zoom_frame((w, h), vp).is_some_and(|z| z.dim > 0) {
+            v.click(Button::Left, 1500.0);
+        }
+        v.tick(t);
+        let z = v.zoom_frame((w, h), vp).expect("zvetseni bezi");
+        if cekej == "cele" {
+            assert!(z.dst.2 == w as i32 || z.dst.3 == h as i32, "pres celou sirku nebo vysku: {z:?}");
+            assert_eq!(z.dim, 0, "zbytek cerny");
+        }
+        if let Some(g) = &mut gpu {
+            let mut cpu = vec![0u32; (w * h) as usize];
+            v.draw_scaled(&mut cpu, w as usize, vp, None);
+            let out = g.render_offscreen(w, h, vp, machina_present::Layer::Page, &v.gpu_frame((w, h), vp));
+            let diff = cpu.iter().zip(&out).filter(|(a, b)| a != b).count();
+            if diff > 0 {
+                let idx: Vec<usize> = cpu.iter().zip(&out).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i).collect();
+                let i = idx[0];
+                eprintln!("{cekej} z={z:?} prvni ({},{}) cpu {:06x} gpu {:06x}; x {}..{} y {}..{}", i as u32 % w, i as u32 / w, cpu[i], out[i],
+                    idx.iter().map(|&i| i as u32 % w).min().unwrap(), idx.iter().map(|&i| i as u32 % w).max().unwrap(),
+                    idx.iter().map(|&i| i as u32 / w).min().unwrap(), idx.iter().map(|&i| i as u32 / w).max().unwrap());
+            }
+            assert_eq!(diff, 0, "{cekej}: GPU se lisi od CPU v {diff} pixelech");
+        }
+    }
+    v.tick(2000.0);
+    assert!(!v.zoomed(), "po zavreni dojede zpet a skonci");
+    assert_eq!(v.page_name(), "retrib", "zvetseni nikam nenaviguje");
+}
+
+/// Nahled zvetseni obrazku do PPM (`NAHLED=/cesta cargo test --release -p pareniste nahled_zvetseni -- --ignored`).
+#[test]
+#[ignore = "nahled, ne test"]
+fn nahled_zvetseni() {
+    use crate::viewer::Button;
+    let Some(dir) = std::env::var_os("NAHLED") else { return };
+    let exe = root().join("CISLA_PARENISTE/rozbalene/PAR04/PARENI04.EXE");
+    let Some(issue) = crate::load_issue(&exe) else { return };
+    let (w, h) = (1000u32, 750u32);
+    let (vp, view_h) = crate::present::issue_viewport(w, h);
+    let mut v = crate::viewer::open(issue, "retrib", None);
+    v.fixed_brightness = Some(256);
+    v.set_view_height(view_h);
+    let r = v.page_images()[0];
+    v.tick(0.0);
+    v.mouse = Some((r.x + r.w / 2 - 76, r.y + r.h / 2));
+    v.click(Button::Left, 1000.0);
+    v.mouse = None;
+    for t in [1150.0, 1400.0] {
+        v.tick(t);
+        let mut buf = vec![0u32; (w * h) as usize];
+        v.draw_scaled(&mut buf, w as usize, vp, None);
+        let mut ppm = format!("P6\n{w} {h}\n255\n").into_bytes();
+        for c in buf {
+            ppm.extend_from_slice(&[(c >> 16) as u8, (c >> 8) as u8, c as u8]);
+        }
+        std::fs::write(PathBuf::from(&dir).join(format!("zoom_{t}.ppm")), ppm).expect("zapis");
     }
 }

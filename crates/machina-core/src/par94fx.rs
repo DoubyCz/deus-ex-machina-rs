@@ -74,6 +74,29 @@ pub struct SweepFrame {
     pub blur: i32,
 }
 
+/// Zvetseny obrazek pro jeden snimek: obdelnik obrazku na strance (`src`, body stranky) se
+/// kresli do obdelniku v okne (`dst`, pixely) nejblizsim sousedem, zbytek obrazu je ztmaveny
+/// na `dim` 0..=256 (256 = beze zmeny).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ZoomFrame {
+    pub src: (i32, i32, i32, i32),
+    pub dst: (i32, i32, i32, i32),
+    pub dim: i32,
+}
+
+impl ZoomFrame {
+    /// Bod stranky pro pixel okna `(x, y)` uvnitr `dst` (celociselne jako shader), jinak `None`.
+    #[must_use]
+    pub fn source(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+        let (dx, dy, dw, dh) = self.dst;
+        if x < dx || y < dy || x >= dx + dw || y >= dy + dh {
+            return None;
+        }
+        let (sx, sy, sw, sh) = self.src;
+        Some((sx + (x - dx) * sw / dw, sy + (y - dy) * sh / dh))
+    }
+}
+
 /// Strankove prolinani v jednom okamziku.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SweepAt {

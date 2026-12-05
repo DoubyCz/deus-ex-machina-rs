@@ -32,6 +32,11 @@ struct Params {
     _pad0: i32,
     _pad1: i32,
     _pad2: i32,
+    // zvetseny obrazek: obdelnik na strance (x, y, w, h), obdelnik v okne (pixely),
+    // x = ztmaveni zbytku 0..256, y = zvetseni bezi
+    zoom_src: vec4<i32>,
+    zoom_dst: vec4<i32>,
+    zoom: vec4<i32>,
 };
 
 @group(0) @binding(0) var<uniform> p: Params;
@@ -152,6 +157,24 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         let pc = textureLoad(page, pi, 0);
         if (pc.a > 0.0) {
             c = (ints(pc) * p.content_alpha + c * (256 - p.content_alpha)) / 256;
+        }
+    }
+    // zvetseny obrazek: uvnitr obdelniku pixel stranky (nejblizsi soused, pruhledne = cerne),
+    // mimo nej zbytek ztmaveny (stejne jako `ZoomFrame::source` na CPU)
+    if (p.mode == 0u && p.zoom.y != 0) {
+        let wp = vec2<i32>(floor(pos.xy));
+        let d = p.zoom_dst;
+        if (wp.x >= d.x && wp.y >= d.y && wp.x < d.x + d.z && wp.y < d.y + d.w) {
+            let sp = p.zoom_src.xy + (wp - d.xy) * p.zoom_src.zw / d.zw;
+            c = vec3<i32>(0);
+            if (sp.x >= 0 && sp.y >= 0 && u32(sp.x) < p.page_size.x && u32(sp.y) < p.page_size.y) {
+                let zc = textureLoad(page, sp, 0);
+                if (zc.a > 0.0) {
+                    c = ints(zc);
+                }
+            }
+        } else {
+            c = c * p.zoom.x / 256;
         }
     }
     if (p.mode == 0u) {

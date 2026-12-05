@@ -257,7 +257,7 @@ impl App {
                     st.other = Some(key);
                 }
                 match &self.help {
-                    None => (Layer::Page, v.gpu_frame(s.width, vp)),
+                    None => (Layer::Page, v.gpu_frame((s.width, s.height), vp)),
                     Some(d) => {
                         let key = OverlayKey::Dialog(d.state_key());
                         if st.overlay != Some(key) {

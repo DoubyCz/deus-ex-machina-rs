@@ -50,6 +50,15 @@ pub struct Link {
     pub target: String,
 }
 
+/// Obdelnik obrazku na strance (body stranky), jak je vysazeny (klik ho zvetsi pres obrazovku).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImageRect {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+}
+
 /// Vysazena stranka. Pixely 0xFFRRGGBB, `0` = pruhledne (prosvita textura pozadi).
 pub struct Rendered {
     pub width: i32,
@@ -58,6 +67,8 @@ pub struct Rendered {
     pub links: Vec<Link>,
     /// Oblasti zaskrtavatek v poradi na strance (klik prepina).
     pub checkboxes: Vec<Link>,
+    /// Obrazky na strance (klik je zvetsi pres obrazovku).
+    pub images: Vec<ImageRect>,
     /// Typ prechodu z hlavicky stranky, urcuje barvy textury pozadi.
     pub gradient: u8,
     /// Pocet radku z hlavicky (scroll se podle nej omezuje).
@@ -124,6 +135,14 @@ pub fn render_with(page: &Page, issue: &Issue, fonts: &Fonts, texture: &[u8], ch
         pixels: l.canvas.into_rows(used_h),
         links: l.links,
         checkboxes: l.checkboxes,
+        // obrazky jen v tom, co z nich je videt (stranka konci na `used_h`)
+        images: l
+            .images
+            .into_iter()
+            .filter(|r| r.y < used_h)
+            .map(|r| ImageRect { h: r.h.min(used_h - r.y), ..r })
+            .filter(|r| r.w > 0 && r.h > 0)
+            .collect(),
         gradient: page.gradient,
         rows: page.rows,
         texture: page.texture,

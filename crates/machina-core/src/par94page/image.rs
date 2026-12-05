@@ -70,8 +70,10 @@ impl Layout<'_> {
         }
         let mut page_y = y;
         let mut src = 0;
+        let mut bottom = y;
         while src < ih {
             let rows = chunk.min(ih - src);
+            bottom = bottom.max(page_y + rows * k);
             for yy in 0..rows * k {
                 for xx in 0..dw {
                     #[allow(clippy::cast_sign_loss)]
@@ -84,6 +86,7 @@ impl Layout<'_> {
             page_y += rows * k / 16 * 16;
             src += rows;
         }
+        self.images.push(super::ImageRect { x, y, w: dw.min(super::PAGE_W - x), h: bottom - y });
         page_y
     }
 }

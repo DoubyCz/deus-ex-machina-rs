@@ -106,6 +106,10 @@ okrajem a méně řádků, zbytek se scrolluje. Jakákoli jiná velikost (CSS `w
 Myš (odkazy, pravé tlačítko zpět), kolečko a touchpad, scrollovací zóny u horního a dolního
 okraje, šipky nahoru a dolů (prvek musí mít fokus; dostane ho kliknutím).
 
+Klik (klepnutí) na obrázek ho animovaně zvětší přes celou plochu komponenty se zachovanými
+proporcemi, zbytek ztmavne do černa. Zpět stejně jako krok zpět: klik, pravé tlačítko, swipe
+nebo Esc (na celé obrazovce si Esc bere prohlížeč).
+
 Na dotykovém displeji (mobil, tablet): klepnutí = klik na odkaz, tah prstem nahoru a dolů =
 scroll stránky (jde za prstem, po puštění dojíždí), swipe vlevo i vpravo = krok zpět. Kurzor
 se na dotykovém displeji nekreslí a autoscroll u horního a dolního okraje (závisí na poloze

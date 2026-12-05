@@ -141,6 +141,14 @@ průměr 8 vzorků).
   `gpu_prolinani`, okamžiky před přepnutím i po něm, vpřed i zpět, s paralaxou).
 - Vypnuté prolínání: původní stmívání jako originál.
 
+### 1e. Zvětšení obrázku
+Sazba si pamatuje obdélníky obrázků (`Rendered::images`). Klik na obrázek (ne na odkaz)
+spustí animaci (300 ms, smoothstep): obrázek se z místa na stránce zvětší přes celé okno se
+zachovanými proporcemi, zbytek ztmavne do černa (`Viewer::zoom_frame`, `par94fx::ZoomFrame`).
+Bere se přímo z vysázené stránky (nejbližší soused), takže vypadá přesně jako na stránce.
+Zavření kliknutím, pravým tlačítkem, swipem nebo Esc, animace jde zpět z místa, kde právě je.
+Pod zvětšením stránka stojí. GPU = CPU bit po bitu (test `zvetseni_obrazku`).
+
 ### 2. Pevný takt logiky, plynulé zobrazení
 Scroll počítá v taktu originálu 60,2 Hz (zóny, setrvačnost, kolečko, odraz), zobrazení jde
 v rytmu monitoru a poloha se mezi kroky **interpoluje**. Nezpracovaný pohyb prstů na touchpadu

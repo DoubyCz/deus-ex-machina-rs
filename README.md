@@ -43,6 +43,9 @@ Proti originálu přidává:
 - **paralaxní scrolling pozadí** za článkem (pozadí se posouvá pomaleji než text). Pohyb
   pozadí proti textu pomáhá oko oddělit obě vrstvy, což zlepšuje čitelnost na stránkách,
   kde text a pozadí mají jen malý kontrast,
+- **zvětšení obrázku** kliknutím: obrázek se animovaně roztáhne přes celou obrazovku (se
+  zachovanými proporcemi, zbytek ztmavne do černa); zpět kliknutím, pravým tlačítkem, swipem
+  nebo Esc,
 - **libovolnou velikost okna** a širokoúhlé monitory: písmo ani obrázky se nedeformují, místo
   černých pruhů je vidět víc stránky.
 

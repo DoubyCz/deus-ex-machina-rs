@@ -28,6 +28,7 @@ pub struct Layout<'a> {
     pub(super) per_image_palettes: bool,
     pub(super) canvas: Canvas,
     pub(super) links: Vec<Link>,
+    pub(super) images: Vec<super::ImageRect>,
     pub(super) checkboxes: Vec<Link>,
     /// Aktualni barva a font textu (meni se kody `` `a `` .. v textu, plati i do dalsich radku).
     pub(super) color: TextColor,
@@ -53,6 +54,7 @@ impl<'a> Layout<'a> {
             per_image_palettes: true,
             canvas,
             links: Vec::new(),
+            images: Vec::new(),
             checkboxes: Vec::new(),
             color: plain(0),
             font: TextFont::Normal,

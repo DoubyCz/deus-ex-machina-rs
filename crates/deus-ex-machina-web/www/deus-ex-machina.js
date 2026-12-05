@@ -161,6 +161,11 @@ class DeusExMachina extends HTMLElement {
     p.addEventListener('touchcancel', () => { if (t0?.osa === 'y') this.web?.touch(0, true); t0 = null; });
     p.addEventListener('wheel', e => { e.preventDefault(); this.web?.wheel(e.deltaY, e.deltaMode === 1); this.dirty = true; }, { passive: false });
     const key = pressed => e => {
+      // Esc zavre zvetseny obrazek (na cele obrazovce si Esc bere prohlizec)
+      if (e.key === 'Escape' && pressed) {
+        if (this.web?.escape(performance.now())) { e.preventDefault(); this.dirty = true; }
+        return;
+      }
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
       e.preventDefault();
       zvuk();

@@ -23,6 +23,19 @@ pub const FADE_MS: f64 = 180.0;
 /// Strankove prolinani trva pres zhasnuti stare i rozsviceni nove stranky (ms).
 pub const SWEEP_MS: f64 = crate::par94fx::SWEEP_MS;
 
+/// Zvetseni obrazku pres celou obrazovku (animace tam i zpet, ms).
+pub const ZOOM_MS: f64 = 300.0;
+
+/// Zvetseny obrazek: obdelnik na strance, poloha stranky pri otevreni a prubeh animace.
+#[derive(Clone, Copy, Debug)]
+struct Zoom {
+    rect: crate::par94page::ImageRect,
+    scroll: (f64, f64),
+    /// Otevirani: (zacatek, 0); zavirani: (zacatek zavirani, prubeh v tu chvili).
+    start: f64,
+    closing: Option<f64>,
+}
+
 /// Tlacitko mysi.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Button {
@@ -213,6 +226,8 @@ pub struct Viewer {
     pub crossfade: bool,
     next: Option<Next>,
     sweep: Option<Transition>,
+    /// Obrazek zvetseny pres celou obrazovku (klik na obrazek).
+    zoom: Option<Zoom>,
     /// Pevny okamzik prolinani 0..1 a pruhlednost obsahu (testy).
     pub fixed_sweep: Option<(f64, u32)>,
     /// Zvuk narazu dopredu o zpozdeni zvukoveho vystupu (`set_audio_latency`).
@@ -267,6 +282,7 @@ impl Viewer {
             crossfade: false,
             next: None,
             sweep: None,
+            zoom: None,
             fixed_sweep: None,
             crash_sync: CrashSync::default(),
             mouse: None,
@@ -469,6 +485,11 @@ impl Viewer {
         if self.fade_out.is_some() {
             return;
         }
+        // zvetseny obrazek: jakykoli klik ho zavre (jako krok zpet, ale bez opusteni stranky)
+        if self.zoom.is_some() {
+            self.close_zoom();
+            return;
+        }
         match button {
             Button::Left => {
                 if self.click_checkbox() {
@@ -489,6 +510,9 @@ impl Viewer {
                     // c. 3: klik na titulni obrazek otevre obsah (v originale odkaz pres celou stranku)
                     self.sound(Sound::Ok, 0.9);
                     self.go("menu", false);
+                } else if let Some(rect) = self.image_under_mouse() {
+                    // klik na obrazek: zvetseni pres celou obrazovku
+                    self.zoom = Some(Zoom { rect, scroll: self.still_scroll(), start: now, closing: None });
                 } else if !self.menu_mode && self.page_name != "setup" && self.page_name != "anketa" {
                     match self.list_step(1) {
                         Some(n) => {
@@ -536,6 +560,10 @@ impl Viewer {
             self.last_step += step;
             steps += 1;
             self.prev_scroll = self.shown_now();
+            // pod zvetsenym obrazkem stranka stoji
+            if self.zoom.is_some() {
+                continue;
+            }
             let held = Held {
                 // zony jen nahore a dole: rozhoduje svisla poloha, i kdyz je kurzor v pasu vedle obrazovky
                 mouse: self.mouse.filter(|&(_, y)| (0..self.scroll.view_height()).contains(&y)),
@@ -567,6 +595,10 @@ impl Viewer {
         if self.sweep.as_ref().is_some_and(|t| now - t.start >= SWEEP_MS) && self.fade_out.is_none() {
             self.sweep = None;
         }
+        // zavreny obrazek dojel zpet na misto
+        if self.zoom.is_some_and(|z| z.closing.is_some()) && self.zoom_progress() <= 0.0 {
+            self.zoom = None;
+        }
     }
 
     /// Zpozdeni zvukoveho vystupu (ms): zvuk narazu se pusti o tolik dopredu, mene doba, za
@@ -586,6 +618,82 @@ impl Viewer {
         }
     }
 
+    /// Obrazek pod kurzorem (obdelnik na strance).
+    fn image_under_mouse(&self) -> Option<crate::par94page::ImageRect> {
+        let (mx, my) = self.mouse?;
+        let (px, py) = (mx + self.scroll.x, my + self.scroll.y - self.pad_y());
+        self.page.images.iter().copied().find(|r| px >= r.x && px < r.x + r.w && py >= r.y && py < r.y + r.h)
+    }
+
+    /// Zavrit zvetseny obrazek (animace zpet od mista, kde prave je).
+    fn close_zoom(&mut self) {
+        let k = self.zoom_progress();
+        if let Some(z) = &mut self.zoom
+            && z.closing.is_none()
+        {
+            z.start = self.now;
+            z.closing = Some(k);
+        }
+    }
+
+    /// Esc: zavrit zvetseny obrazek; `false`, kdyz zadny neni (aplikace pak dela sve).
+    pub fn escape(&mut self, now: f64) -> bool {
+        self.now = now;
+        if self.zoom.is_some() {
+            self.close_zoom();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Obrazky aktualni stranky (obdelniky na strance).
+    #[must_use]
+    pub fn page_images(&self) -> &[crate::par94page::ImageRect] {
+        &self.page.images
+    }
+
+    /// Je zvetseny obrazek (nebo se prave zvetsuje / zavira)?
+    #[must_use]
+    pub fn zoomed(&self) -> bool {
+        self.zoom.is_some()
+    }
+
+    /// Prubeh zvetseni 0..1 (linearne): pri otevirani roste, pri zavirani klesa.
+    fn zoom_progress(&self) -> f64 {
+        let Some(z) = &self.zoom else { return 0.0 };
+        let t = (self.now - z.start) / ZOOM_MS;
+        match z.closing {
+            None => t.clamp(0.0, 1.0),
+            Some(k) => (k - t).clamp(0.0, 1.0),
+        }
+    }
+
+    /// Zvetseny obrazek pro snimek v okne `win` (obrazovka v obdelniku `vp`): odkud kam letí
+    /// (z mista na strance na celou obrazovku se zachovanim proporci, zbytek cerne pruhy)
+    /// a jak moc je zbytek ztmaveny.
+    #[must_use]
+    #[allow(clippy::cast_possible_truncation)]
+    pub fn zoom_frame(&self, (win_w, win_h): (u32, u32), (ox, oy, vw, vh): (u32, u32, u32, u32)) -> Option<crate::par94fx::ZoomFrame> {
+        let z = self.zoom?;
+        let k = self.zoom_progress();
+        let p = k * k * (3.0 - 2.0 * k);
+        let (kx, ky) = (f64::from(vw) / f64::from(SCREEN_W), f64::from(vh) / f64::from(SCREEN_H));
+        let r = z.rect;
+        let (x0, y0) = (f64::from(ox) + (f64::from(r.x) - z.scroll.0) * kx, f64::from(oy) + (f64::from(r.y) - z.scroll.1) * ky);
+        let (w0, h0) = (f64::from(r.w) * kx, f64::from(r.h) * ky);
+        let (ww, wh) = (f64::from(win_w), f64::from(win_h));
+        let aspect = w0 / h0.max(1.0);
+        let (w1, h1) = if ww / wh > aspect { (wh * aspect, wh) } else { (ww, ww / aspect) };
+        let (x1, y1) = ((ww - w1) / 2.0, (wh - h1) / 2.0);
+        let lerp = |a: f64, b: f64| (a + (b - a) * p).round() as i32;
+        Some(crate::par94fx::ZoomFrame {
+            src: (r.x, r.y, r.w, r.h),
+            dst: (lerp(x0, x1), lerp(y0, y1), lerp(w0, w1).max(1), lerp(h0, h1).max(1)),
+            dim: (256.0 * (1.0 - p)).round() as i32,
+        })
+    }
+
     /// Odsazeni stranky shora (body): stranka kratsi nez vyhled (vysoky displej) je svisle
     /// uprostred. Do vysky obrazovky originalu (464) se nic nemeni.
     #[must_use]
@@ -595,19 +703,24 @@ impl Viewer {
 
     /// Hybe se neco (scroll, stmivani)? Kdyz ne, aplikace nekresli a ceka na udalost.
     pub fn is_active(&self) -> bool {
-        self.fade_out.is_some() || self.fade_in.is_some() || self.sweep.is_some() || self.scroll.is_moving()
+        self.fade_out.is_some()
+            || self.fade_in.is_some()
+            || self.sweep.is_some()
+            || self.scroll.is_moving()
+            // zvetseni obrazku se animuje (otevreny a stojici obrazek uz ne)
+            || self.zoom.is_some_and(|z| z.closing.is_some() || self.now - z.start < ZOOM_MS)
     }
 
     /// Kolecko mysi: `dx`, `dy` v bodech stranky (zony u kraje pri nem zmizi).
     pub fn wheel(&mut self, dx: f64, dy: f64) {
-        if self.fade_out.is_none() {
+        if self.fade_out.is_none() && self.zoom.is_none() {
             self.scroll.wheel(dx, dy);
         }
     }
 
     /// Touchpad: stranka jde za prsty, po zvednuti (`end`) dojizdi setrvacnosti.
     pub fn touch(&mut self, dx: f64, dy: f64, end: bool) {
-        if self.fade_out.is_some() {
+        if self.fade_out.is_some() || self.zoom.is_some() {
             return;
         }
         if dx != 0.0 || dy != 0.0 {

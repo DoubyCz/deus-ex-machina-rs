@@ -32,7 +32,7 @@ pub fn open(issue: Issue, start: &str, force_mode: Option<bool>) -> Viewer {
 /// Stav snimku pro GPU (`machina-present`), stejne jako `Viewer::draw_scaled` na CPU.
 pub trait GpuFrame {
     /// Plynula poloha scrollu, kurzor, jas, prolinani; okno sirky `win_w`, obrazovka v `vp`.
-    fn gpu_frame(&self, win_w: u32, vp: (u32, u32, u32, u32)) -> PageFrame;
+    fn gpu_frame(&self, win: (u32, u32), vp: (u32, u32, u32, u32)) -> PageFrame;
     /// Pod dialogem: stranka stoji v celych bodech, plny jas (jako `frame(false)` na CPU).
     fn gpu_frame_still(&self) -> PageFrame;
 }
@@ -41,9 +41,9 @@ pub trait GpuFrame {
 const SCREEN: (u32, u32) = (SCREEN_W as u32, SCREEN_H as u32);
 
 impl GpuFrame for Viewer {
-    fn gpu_frame(&self, win_w: u32, vp: (u32, u32, u32, u32)) -> PageFrame {
+    fn gpu_frame(&self, win: (u32, u32), vp: (u32, u32, u32, u32)) -> PageFrame {
         let scroll = self.smooth_scroll();
-        let sweep = self.sweep_frame(win_w, vp);
+        let sweep = self.sweep_frame(win.0, vp);
         let (bx, by) = self.bg_scroll(scroll);
         PageFrame {
             screen: SCREEN,
@@ -53,6 +53,7 @@ impl GpuFrame for Viewer {
             brightness: self.brightness(),
             content_alpha: self.content_alpha(),
             sweep: sweep.map(|s| s.1),
+            zoom: self.zoom_frame(win, vp),
         }
     }
 
