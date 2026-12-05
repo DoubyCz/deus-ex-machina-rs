@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pařeniště
+Comment=Prohlížeč diskmagu Pařeniště (Deus ex Machina)
+Exec=pareniste
+Icon=pareniste
+Terminal=false
+StartupWMClass=pareniste
+Categories=Game;Viewer;

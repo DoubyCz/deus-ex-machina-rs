@@ -1,0 +1,8 @@
+[package]
+name = "machina-core"
+description = "Platformne nezavisle jadro Deus ex Machina: formaty dat, bez I/O a bez grafiky"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]

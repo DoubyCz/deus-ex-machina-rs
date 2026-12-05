@@ -1,0 +1,14 @@
+[package]
+name = "pareniste"
+description = "Prohlizec ranych cisel Pareniste (1994)"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+cpal = "0.15"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+machina-core = { path = "../machina-core" }
+machina-present = { path = "../machina-present" }
+softbuffer = "0.4"
+winit = "0.30"

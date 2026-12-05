@@ -1,0 +1,278 @@
+// Pařeniště jako komponenta stránky (Web Component).
+//
+// Použití:
+//   <script type="module" src="pareniste.js"></script>
+//   <pareniste-cislo src="data/PAR03/PARENI03.EXE"></pareniste-cislo>
+//
+// Atributy:
+//   src        cesta k EXE čísla (povinné; změna = otevře jiné číslo)
+//   dat        cesta k .DAT (nepovinné; jinak se zkusí stejné jméno s příponou .DAT)
+//   efekty     nepovinné; "vyp" = bez paralaxy a animovaných přechodů (výchozí zapnuto).
+//              Komponenta vlastní nastavení nemá: webmaster si může udělat vlastní
+//              přepínač mimo ni a měnit tento atribut.
+//   celaobrazovka  "vyp" = skrýt tlačítko celé obrazovky (vpravo nahoře)
+//
+// Komponenta se zobrazí na místě ve stránce; tlačítkem vpravo nahoře (nebo metodou
+// `celaObrazovka()`) jde přes celou obrazovku, zpět tlačítkem nebo klávesou Esc.
+// Události: `stranka` (detail = jméno stránky) při změně stránky, `chyba` (detail = text).
+// Velikost: podle prvku (výchozí šířka 100 %, poměr 4:3); obraz vyplní celou plochu prvku.
+// WASM se načte ze složky `pkg/` vedle tohoto souboru.
+
+import init, { Web } from './pkg/pareniste_web.js';
+
+let wasm = null;
+const WASM = new URL('./pkg/pareniste_web_bg.wasm', import.meta.url);
+
+// stazeni souboru s prubehem: `prubeh(stazeno, celkem)`; celkem = 0, kdyz ho server nehlasi
+async function stahni(url, prubeh) {
+  const r = await fetch(url);
+  if (!r.ok) return null;
+  const celkem = Number(r.headers.get('content-length')) || 0;
+  if (!r.body) return new Uint8Array(await r.arrayBuffer());
+  const kusy = [];
+  let stazeno = 0;
+  for (const reader = r.body.getReader(); ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    kusy.push(value);
+    stazeno += value.length;
+    prubeh(stazeno, celkem);
+  }
+  const out = new Uint8Array(stazeno);
+  let o = 0;
+  for (const k of kusy) { out.set(k, o); o += k.length; }
+  prubeh(stazeno, stazeno);
+  return out;
+}
+const vypnuto = v => v != null && /^(vyp|off|false|0|ne)$/i.test(v.trim());
+
+// zvuk: prohlizec ho pusti az po akci uzivatele, proto se vystup otevre pri prvnim kliku/klavese
+let audio = null;
+const zvuk = () => {
+  audio ??= new AudioContext({ latencyHint: 'interactive' });
+  if (audio.state === 'suspended') audio.resume();
+  return audio;
+};
+
+class ParenisteCislo extends HTMLElement {
+  static observedAttributes = ['src', 'dat', 'efekty', 'celaobrazovka'];
+
+  constructor() {
+    super();
+    const root = this.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>
+      :host { display: block; position: relative; width: 100%; aspect-ratio: 4 / 3; background: #000; outline: none; }
+      :host(:fullscreen) { width: 100vw; height: 100vh; aspect-ratio: auto; }
+      canvas { display: block; width: 100%; height: 100%; cursor: none; }
+      .stav { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+              justify-content: center; gap: 10px; color: #ccc; font: 14px sans-serif; pointer-events: none; }
+      .stav:empty { display: none; }
+      .pruh { width: min(60%, 320px); height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+      .pruh i { display: block; height: 100%; width: 0; background: #e0a000; transition: width 0.1s; }
+      .autor { margin-top: 14px; font-size: 12px; color: #888; text-align: center; line-height: 1.6; }
+      .autor b { color: #bbb; }
+      .autor a { color: #e0a000; pointer-events: auto; }
+      button { position: absolute; right: 10px; top: 10px; display: flex; align-items: center; gap: 8px;
+               padding: 7px 12px 7px 10px; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 6px;
+               background: rgba(0, 0, 0, 0.7); color: #fff; font: 600 14px/1 sans-serif; cursor: pointer;
+               box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); opacity: 0.9; transition: opacity 0.15s, background 0.15s; }
+      button:hover, button:focus-visible { opacity: 1; background: rgba(0, 0, 0, 0.88); }
+      button svg { display: block; width: 20px; height: 20px; flex: none; }
+      button.jen-ikona { padding: 7px; }
+      /* na cele obrazovce jen kdyz je mys v pravem hornim rohu (petina sirky a vysky) */
+      /* po zapnuti cele obrazovky 3 s videt (.uvod), pak pomalu zmizi */
+      :host(:fullscreen) button { opacity: 0; pointer-events: none; transition: opacity 0.8s; }
+      :host(:fullscreen) button.v-rohu, :host(:fullscreen) button.uvod, :host(:fullscreen) button:hover,
+      :host(:fullscreen) button:focus-visible { opacity: 1; pointer-events: auto; transition: opacity 0.15s; }
+      :host([celaobrazovka="vyp"]) button { display: none; }
+    </style><canvas></canvas><div class="stav"></div>
+    <button type="button" part="celaobrazovka" title="Celá obrazovka" aria-label="Celá obrazovka"></button>`;
+    this.tlacitko = root.querySelector('button');
+    this.tlacitko.addEventListener('click', e => { e.stopPropagation(); this.celaObrazovka(); });
+    this.tlacitko.addEventListener('mousedown', e => e.stopPropagation());
+    document.addEventListener('fullscreenchange', () => this.ikona());
+    this.ikona();
+    this.platno = root.querySelector('canvas');
+    this.ctx = this.platno.getContext('2d');
+    this.stav = root.querySelector('div');
+    this.web = null;
+    this.dirty = true;
+    this.page = '';
+    this.loading = 0;
+  }
+
+  connectedCallback() {
+    if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
+    const p = this.platno;
+    p.addEventListener('mousemove', e => { this.web?.mouse(e.offsetX, e.offsetY); this.dirty = true; this.roh(e); });
+    p.addEventListener('mouseleave', () => { this.web?.mouse(undefined, undefined); this.dirty = true; this.roh(null); });
+    p.addEventListener('mousedown', e => { zvuk(); this.focus(); this.web?.click(e.button, performance.now()); this.dirty = true; });
+    p.addEventListener('contextmenu', e => e.preventDefault());
+    p.addEventListener('wheel', e => { e.preventDefault(); this.web?.wheel(e.deltaY, e.deltaMode === 1); this.dirty = true; }, { passive: false });
+    const key = pressed => e => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      zvuk();
+      this.web?.key(e.key === 'ArrowDown', pressed);
+      this.dirty = true;
+    };
+    this.addEventListener('keydown', key(true));
+    this.addEventListener('keyup', key(false));
+    this.observer = new ResizeObserver(() => this.velikost());
+    this.observer.observe(this);
+    this.running = true;
+    requestAnimationFrame(() => this.snimek());
+    this.otevri();
+  }
+
+  // prepnout celou obrazovku (tlacitko vpravo nahore; zpet i klavesou Esc)
+  celaObrazovka() {
+    if (document.fullscreenElement === this) document.exitFullscreen();
+    else this.requestFullscreen?.().catch(e => this.dispatchEvent(new CustomEvent('chyba', { detail: String(e) })));
+  }
+
+  // na cele obrazovce ukazat tlacitko zpet, jen kdyz je mys v pravem hornim rohu
+  roh(e) {
+    const p = this.platno;
+    const v = !!e && e.offsetX > p.clientWidth * 0.8 && e.offsetY < p.clientHeight * 0.2;
+    this.tlacitko.classList.toggle('v-rohu', v);
+  }
+
+  ikona() {
+    const cela = document.fullscreenElement === this;
+    const s = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"';
+    // ven: rohy smerem ven, zpet: rohy smerem dovnitr
+    const d = cela
+      ? 'M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6'
+      : 'M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6';
+    // na celou obrazovku s popiskem, zpet jen ikona (popis v `title`)
+    const popis = cela ? '' : '<span>Celá obrazovka</span>';
+    this.tlacitko.innerHTML = `<svg viewBox="0 0 24 24" ${s}><path d="${d}"/></svg>${popis}`;
+    this.tlacitko.classList.toggle('jen-ikona', cela);
+    // po zapnuti cele obrazovky tlacitko zpet 3 s ukazat, pak zmizi (zustane jen roh)
+    clearTimeout(this.uvodCas);
+    this.tlacitko.classList.toggle('uvod', cela);
+    if (cela) this.uvodCas = setTimeout(() => this.tlacitko.classList.remove('uvod'), 3000);
+    this.tlacitko.title = cela ? 'Zpět do stránky (Esc)' : 'Celá obrazovka';
+    this.tlacitko.setAttribute('aria-label', this.tlacitko.title);
+    if (this.isConnected) this.focus();
+  }
+
+  disconnectedCallback() {
+    this.running = false;
+    this.observer?.disconnect();
+    this.web?.free();
+    this.web = null;
+  }
+
+  attributeChangedCallback(name) {
+    if (!this.isConnected) return;
+    if (name === 'src' || name === 'dat') this.otevri();
+    else this.nastaveni();
+  }
+
+  nastaveni() {
+    if (!this.web) return;
+    // paralaxa pozadi a animovane prechody stranek spolecne (jako polozka MiniHelpu na Linuxu)
+    const on = !vypnuto(this.getAttribute('efekty'));
+    this.web.set_parallax(on ? 0.5 : -1);
+    this.web.set_crossfade(on);
+  }
+
+  async otevri() {
+    const src = this.getAttribute('src');
+    if (!src) return;
+    const id = ++this.loading;
+    // ukazatel nacitani: na webu se stahuje WASM (1,6 MB) a data cisla, zpracovani je rychle
+    this.stav.innerHTML = '<span>Načítám Pařeniště…</span><div class="pruh"><i></i></div>'
+      + '<div class="autor"><b>Deus ex Machina RS</b>, reimplementace originálního enginu Deus ex Machina<br>'
+      + 'od Štěpána Hrbka v jazyce Rust<br>'
+      + 'autor Jiří Doubravský, <a href="https://github.com/DoubyCz/deus-ex-machina-rs" target="_blank" rel="noopener">github.com/DoubyCz/deus-ex-machina-rs</a></div>';
+    const pruh = this.stav.querySelector('i');
+    const text = this.stav.querySelector('span');
+    const stav = new Map();
+    const prubeh = klic => (stazeno, celkem) => {
+      stav.set(klic, [stazeno, celkem]);
+      let s = 0, c = 0;
+      for (const [a, b] of stav.values()) { s += a; c += Math.max(a, b); }
+      const pct = c ? Math.min(100, Math.round(s * 100 / c)) : 0;
+      pruh.style.width = `${pct}%`;
+      text.textContent = `Načítám Pařeniště… ${pct} %`;
+    };
+    try {
+      const datUrl = this.getAttribute('dat') ?? src.replace(/\.exe$/i, '.DAT');
+      const [, exe, dat] = await Promise.all([
+        wasm ? null : (wasm = stahni(WASM, prubeh('wasm')).then(b => {
+          if (!b) throw new Error('pkg/pareniste_web_bg.wasm nenalezeno');
+          return init({ module_or_path: b });
+        }).catch(e => { wasm = null; throw e; })),
+        stahni(src, prubeh('exe')),
+        stahni(datUrl, prubeh('dat')),
+      ]);
+      await wasm;
+      if (id !== this.loading) return;
+      if (!exe) throw new Error(`${src} nenalezeno`);
+      this.web?.free();
+      this.buffers = [];
+      this.web = new Web(exe, dat ?? undefined, (Math.random() * 2 ** 32) >>> 0, performance.now());
+      this.nastaveni();
+      this.velikost();
+      this.stav.innerHTML = '';
+    } catch (e) {
+      this.stav.textContent = `chyba: ${e.message ?? e}`;
+      this.dispatchEvent(new CustomEvent('chyba', { detail: String(e.message ?? e) }));
+    }
+  }
+
+  // puvodni zvuky (klik, zpet, konec, naraz na okraj) z jadra pres Web Audio
+  zvuky() {
+    const s = this.web.take_sounds();
+    if (!s.length || !audio) return;
+    for (let i = 0; i < s.length; i += 2) {
+      const id = s[i];
+      let b = this.buffers[id];
+      if (!b) {
+        const data = this.web.sound_data(id);
+        if (!data.length) continue;
+        b = this.buffers[id] = audio.createBuffer(1, data.length, this.web.sound_rate(id));
+        b.copyToChannel(data, 0);
+      }
+      const src = audio.createBufferSource();
+      const gain = audio.createGain();
+      gain.gain.value = s[i + 1];
+      src.buffer = b;
+      src.connect(gain).connect(audio.destination);
+      src.start();
+    }
+  }
+
+  velikost() {
+    const w = Math.max(1, Math.round(this.platno.clientWidth));
+    const h = Math.max(1, Math.round(this.platno.clientHeight));
+    this.platno.width = w;
+    this.platno.height = h;
+    this.web?.resize(w, h);
+    this.dirty = true;
+  }
+
+  // kreslí se jen když se něco hýbe (šetří baterii)
+  async snimek() {
+    if (!this.running) return;
+    if (this.web && (this.dirty || this.web.active())) {
+      const ptr = this.web.render(performance.now());
+      const mem = (await wasm).memory.buffer;
+      const px = new Uint8ClampedArray(mem, ptr, this.web.frame_len());
+      this.ctx.putImageData(new ImageData(px, this.platno.width, this.platno.height), 0, 0);
+      this.dirty = false;
+      this.zvuky();
+      const page = this.web.page_name();
+      if (page !== this.page) {
+        this.page = page;
+        this.dispatchEvent(new CustomEvent('stranka', { detail: page }));
+      }
+    }
+    requestAnimationFrame(() => this.snimek());
+  }
+}
+
+customElements.define('pareniste-cislo', ParenisteCislo);

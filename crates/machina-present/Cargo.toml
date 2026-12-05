@@ -1,0 +1,12 @@
+[package]
+name = "machina-present"
+description = "GPU prezentace stranek (Vulkan pres wgpu): snimek sklada shader"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+machina-core = { path = "../machina-core" }
+# jen Linux (Vulkan) a WGSL shadery; Windows, macOS ani D3D se neplanuji
+wgpu = { version = "31", default-features = false, features = ["std", "vulkan", "wgsl"] }
+pollster = "1"

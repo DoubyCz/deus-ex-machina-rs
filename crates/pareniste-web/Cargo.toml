@@ -1,0 +1,14 @@
+[package]
+name = "pareniste-web"
+description = "Pareniste v prohlizeci (WASM): prohlizec cisla nad machina-core, kresleni do platna"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+machina-core = { path = "../machina-core" }
+# verze musi sedet s nainstalovanym `wasm-bindgen` CLI (tools/web.sh)
+wasm-bindgen = "=0.2.130"

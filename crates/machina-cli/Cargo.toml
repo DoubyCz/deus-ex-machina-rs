@@ -1,0 +1,13 @@
+[package]
+name = "machina-cli"
+description = "Prikazova radka pro praci s DM soubory (vypis, rozbaleni)"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[[bin]]
+name = "dmtool"
+path = "src/main.rs"
+
+[dependencies]
+machina-core = { path = "../machina-core" }
