@@ -95,11 +95,6 @@ impl Web {
         self.v.click(if button == 2 { Button::Right } else { Button::Left }, now);
     }
 
-    /// Esc v case `now`: zavre zvetseny obrazek (`true`), jinak nic.
-    pub fn escape(&mut self, now: f64) -> bool {
-        self.v.escape(now)
-    }
-
     /// Paralaxa pozadi: rychlost pozadi vuci obsahu (0.5 vychozi), 1 nebo zaporne = vypnuto.
     pub fn set_parallax(&mut self, k: f64) {
         self.v.parallax = (k.is_finite() && (0.0..1.0).contains(&k)).then_some(k);

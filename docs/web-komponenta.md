@@ -7,13 +7,13 @@ obrazovku. Zpět klávesou Esc, nebo tlačítkem vpravo nahoře: po zapnutí cel
 vidět 3 sekundy, pak zmizí a ukáže se znovu po najetí myší do pravého horního rohu:
 
 ```html
-<script type="module" src="deus-ex-machina/deus-ex-machina.js?v=0.4.5"></script>
+<script type="module" src="deus-ex-machina/deus-ex-machina.js?v=0.4.6"></script>
 <deus-ex-machina src="data/PAR03/PARENI03.EXE"></deus-ex-machina>
 ```
 
 ## Nová verze a cache prohlížečů
 Servery často posílají JS a WASM s dlouhou platností cache. Aby návštěvníci po nasazení nové
-verze nedostali starou, má adresa skriptu v HTML číslo verze: `deus-ex-machina.js?v=0.4.5`.
+verze nedostali starou, má adresa skriptu v HTML číslo verze: `deus-ex-machina.js?v=0.4.6`.
 Při nasazení nové verze ho změňte. Komponenta si stejné číslo připojí i k WASM a pomocnému
 skriptu sama.
 
@@ -108,7 +108,10 @@ okraje, šipky nahoru a dolů (prvek musí mít fokus; dostane ho kliknutím).
 
 Klik (klepnutí) na obrázek ho animovaně zvětší přes celou plochu komponenty se zachovanými
 proporcemi, zbytek ztmavne do černa. Zpět stejně jako krok zpět: klik, pravé tlačítko, swipe
-nebo Esc (na celé obrazovce si Esc bere prohlížeč).
+nebo klávesa zpět.
+
+Krok zpět z klávesnice: Esc, Backspace nebo Alt+šipka vlevo (tu komponenta prohlížeči bere,
+takže neodejde z celé stránky webu). Na celé obrazovce si Esc bere prohlížeč na její ukončení.
 
 Na dotykovém displeji (mobil, tablet): klepnutí = klik na odkaz, tah prstem nahoru a dolů =
 scroll stránky (jde za prstem, po puštění dojíždí), swipe vlevo i vpravo = krok zpět. Kurzor

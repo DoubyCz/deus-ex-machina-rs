@@ -636,17 +636,6 @@ impl Viewer {
         }
     }
 
-    /// Esc: zavrit zvetseny obrazek; `false`, kdyz zadny neni (aplikace pak dela sve).
-    pub fn escape(&mut self, now: f64) -> bool {
-        self.now = now;
-        if self.zoom.is_some() {
-            self.close_zoom();
-            true
-        } else {
-            false
-        }
-    }
-
     /// Obrazky aktualni stranky (obdelniky na strance).
     #[must_use]
     pub fn page_images(&self) -> &[crate::par94page::ImageRect] {

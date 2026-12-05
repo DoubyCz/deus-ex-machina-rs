@@ -45,7 +45,7 @@ Proti originálu přidává:
   kde text a pozadí mají jen malý kontrast,
 - **zvětšení obrázku** kliknutím: obrázek se animovaně roztáhne přes celou obrazovku (se
   zachovanými proporcemi, zbytek ztmavne do černa); zpět kliknutím, pravým tlačítkem, swipem
-  nebo Esc,
+  nebo klávesou zpět (Esc, Backspace, Alt+šipka vlevo),
 - **libovolnou velikost okna** a širokoúhlé monitory: písmo ani obrázky se nedeformují, místo
   černých pruhů je vidět víc stránky.
 
@@ -90,12 +90,12 @@ jinak musí server dat povolit CORS.
 
 ### 3. Vložit do stránky
 ```html
-<script type="module" src="/deus-ex-machina/deus-ex-machina.js?v=0.4.5"></script>
+<script type="module" src="/deus-ex-machina/deus-ex-machina.js?v=0.4.6"></script>
 
 <deus-ex-machina src="/data/pareniste/PAR03/PARENI03.EXE"></deus-ex-machina>
 ```
 
-`?v=0.4.5` je číslo nasazené verze (cache buster): při nasazení nové verze ho změňte, aby
+`?v=0.4.6` je číslo nasazené verze (cache buster): při nasazení nové verze ho změňte, aby
 prohlížeče návštěvníků nepoužily starou verzi z cache. Komponenta si stejně označí i svůj WASM.
 
 `src` je cesta k EXE souboru čísla (u čísel 1-4 `PARENI0x.EXE`, vedle něj případně `.DAT`).
@@ -110,7 +110,8 @@ zpět tlačítkem nebo klávesou Esc.
 | `efekty` | `vyp` = bez paralaxy a animovaných přechodů (výchozí zapnuto) |
 | `celaobrazovka` | `vyp` = skrýt tlačítko celé obrazovky |
 
-Ovládání: myš (odkazy, pravé tlačítko zpět), kolečko a touchpad, šipky; na mobilu klepnutí
+Ovládání: myš (odkazy, pravé tlačítko zpět), kolečko a touchpad, šipky; krok zpět i klávesou
+Esc, Backspace nebo Alt+šipka vlevo (na celé obrazovce si Esc bere prohlížeč); na mobilu klepnutí
 = klik, tah prstem nahoru a dolů = scroll, swipe vlevo i vpravo = krok zpět.
 
 Velikost: výchozí šířka 100 % a poměr 4:3, jinak podle CSS. Obraz vždy vyplní celou plochu
@@ -151,6 +152,7 @@ z archivů) a otevře obrazovku s jejich výběrem.
 - Kreslí přes Vulkan, bez něj procesorem. Wayland i X11, zvuk přes ALSA / PipeWire.
 - Celá obrazovka: F11 nebo Alt+Enter (případně zkratka správce oken).
 - F1 otevře menu (MiniHelp): celá obrazovka, paralaxa a animované přechody, výběr čísla.
+- Krok zpět: pravé tlačítko, Esc, Backspace nebo Alt+šipka vlevo.
 - Myš: odkazy, pravé tlačítko zpět; scroll kolečkem, touchpadem, šipkami nebo kurzorem
   u horního a dolního okraje jako v originále.
 

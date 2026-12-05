@@ -386,6 +386,15 @@ impl ApplicationHandler for App {
                     return;
                 }
                 match (&self.screen, event.logical_key) {
+                    // krok zpet (jako prave tlacitko, zvetseny obrazek nejdriv zavre): Esc, Backspace, Alt+sipka vlevo
+                    (Screen::Issue, Key::Named(NamedKey::Escape | NamedKey::Backspace)) if pressed && !event.repeat => {
+                        self.viewer_click(MouseButton::Right);
+                    }
+                    (Screen::Issue, Key::Named(NamedKey::ArrowLeft)) if self.modifiers.alt_key() => {
+                        if pressed && !event.repeat {
+                            self.viewer_click(MouseButton::Right);
+                        }
+                    }
                     (Screen::Issue, Key::Named(NamedKey::ArrowUp)) => {
                         if let Some(v) = &mut self.viewer {
                             v.keys.0 = pressed;
@@ -407,15 +416,6 @@ impl ApplicationHandler for App {
                         }
                     }
                     (Screen::Issue, Key::Character(c)) if pressed && !event.repeat && c.eq_ignore_ascii_case("p") => self.toggle_effects(),
-                    // Esc nejdriv zavre zvetseny obrazek, teprve pak jde do shellu
-                    (Screen::Issue, Key::Named(NamedKey::Escape)) if pressed => {
-                        if !self.viewer.as_mut().is_some_and(|v| v.escape(crate::viewer::now_ms())) {
-                            self.open_shell();
-                        }
-                    }
-                    (Screen::Issue, Key::Named(NamedKey::Backspace)) if pressed => {
-                        self.viewer_click(MouseButton::Right);
-                    }
                     (Screen::Shell, Key::Named(NamedKey::Escape | NamedKey::Space)) if pressed => {
                         self.shell_click(el, MouseButton::Right);
                     }

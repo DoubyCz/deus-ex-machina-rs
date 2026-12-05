@@ -161,9 +161,16 @@ class DeusExMachina extends HTMLElement {
     p.addEventListener('touchcancel', () => { if (t0?.osa === 'y') this.web?.touch(0, true); t0 = null; });
     p.addEventListener('wheel', e => { e.preventDefault(); this.web?.wheel(e.deltaY, e.deltaMode === 1); this.dirty = true; }, { passive: false });
     const key = pressed => e => {
-      // Esc zavre zvetseny obrazek (na cele obrazovce si Esc bere prohlizec)
-      if (e.key === 'Escape' && pressed) {
-        if (this.web?.escape(performance.now())) { e.preventDefault(); this.dirty = true; }
+      // krok zpet (jako prave tlacitko, zvetseny obrazek nejdriv zavre): Esc, Backspace,
+      // Alt+sipka vlevo (tu prohlizeci bereme, jinak by odesel z cele stranky webu);
+      // na cele obrazovce si Esc bere prohlizec na jeji ukonceni
+      if (e.key === 'Escape' || e.key === 'Backspace' || (e.key === 'ArrowLeft' && e.altKey)) {
+        e.preventDefault();
+        if (pressed && !e.repeat) {
+          zvuk();
+          this.web?.click(2, performance.now());
+          this.dirty = true;
+        }
         return;
       }
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
