@@ -14,7 +14,7 @@ use std::sync::Arc;
 use crate::dm::Archive;
 use crate::fnfont::Font;
 use crate::par94::Issue;
-use crate::par94page::{Fonts, ImagePalettes, Page, Rendered, SCREEN_H, START_X, render_with};
+use crate::par94page::{Fonts, ImagePalettes, Page, Rendered, SCREEN_H, SCREEN_W, START_X, render_with};
 use crate::par94tex::{CrashSync, FREQ, Held, OldScroll, Textures};
 use crate::sound::{Sample, parse_any};
 
@@ -629,16 +629,33 @@ impl Viewer {
     }
 }
 
+/// Nejvic bodu stranky, ktere jsou videt do sirky: cela stranka (512) a uzky okraj pozadi.
+/// Sirsi okno (mobil na sirku, ultrasiroky monitor) uz meritko ridi sirka, ne vyska.
+pub const MAX_VIEW_W: u32 = 560;
+/// Nejnizsi vyrez v bodech (velmi siroke okno ukaze mene radku, zbytek se scrolluje).
+pub const MIN_VIEW_H: i32 = 200;
+
 /// Vyrez cisla v okne libovolne velikosti: obrazovka 4:3 vepsana do okna urcuje meritko
 /// (360x464 bodu v obdelniku `vw` x `vh`), stranka ale vyplni cele okno. Siroke okno: obrazovka
 /// uprostred, po stranach dalsi cast stranky a pozadi. Vysoke okno: obrazovka nahore a vic
-/// radku stranky pod ni (vyska vyrezu v bodech = druha hodnota, aspon 464).
+/// radku stranky pod ni (vyska vyrezu v bodech = druha hodnota).
+///
+/// Kdyz by do sirky bylo videt vic nez [`MAX_VIEW_W`] bodu (jinak by po stranach byly jen siroke
+/// pruhy pozadi), meritko se ridi sirkou: okraj pozadi zustava umerny sirce a do vysky je videt
+/// mene radku (aspon [`MIN_VIEW_H`]), zbytek se scrolluje.
 #[must_use]
 pub fn issue_viewport(w: u32, h: u32) -> ((u32, u32, u32, u32), i32) {
-    let (ox, _, vw, vh) = viewport(w, h);
+    let (mut ox, _, mut vw, mut vh) = viewport(w, h);
+    let sw = SCREEN_W.unsigned_abs();
+    if u64::from(w) * u64::from(sw) > u64::from(MAX_VIEW_W) * u64::from(vw) {
+        // meritko podle sirky: v okne je videt MAX_VIEW_W bodu, obrazovka 360 uprostred
+        vw = (u64::from(w) * u64::from(sw) / u64::from(MAX_VIEW_W)) as u32;
+        vh = (vw * 3 / 4).max(1);
+        ox = (w - vw) / 2;
+    }
     #[allow(clippy::cast_possible_truncation)]
     let view_h = (u64::from(h) * u64::from(SCREEN_H.unsigned_abs()) / u64::from(vh.max(1))) as i32;
-    ((ox, 0, vw, vh), view_h.max(SCREEN_H))
+    ((ox, 0, vw.max(1), vh), view_h.max(MIN_VIEW_H))
 }
 
 /// Obdelnik 4:3 vepsany do okna `w` x `h` (x, y, sirka, vyska).
@@ -647,4 +664,25 @@ pub fn viewport(w: u32, h: u32) -> (u32, u32, u32, u32) {
     let vw = (h * 4 / 3).min(w);
     let vh = vw * 3 / 4;
     ((w - vw) / 2, (h - vh) / 2, vw.max(1), vh.max(1))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Bezne displeje beze zmeny (obrazovka 4:3 podle vysky), mobil na sirku podle sirky:
+    /// videt je nejvys MAX_VIEW_W bodu do sirky a mene radku.
+    #[test]
+    fn vyrez_okna() {
+        for (w, h) in [(1024u32, 768u32), (1920, 1200), (1920, 1080), (700, 1100)] {
+            let (vp, view_h) = issue_viewport(w, h);
+            assert_eq!((vp.0, vp.2, vp.3), (viewport(w, h).0, viewport(w, h).2, viewport(w, h).3), "{w}x{h}");
+            assert!(view_h >= SCREEN_H);
+        }
+        let ((ox, _, vw, _), view_h) = issue_viewport(2400, 1080);
+        let visible = 2400 * SCREEN_W.unsigned_abs() / vw;
+        assert!((MAX_VIEW_W - 1..=MAX_VIEW_W + 1).contains(&visible), "do sirky {visible} bodu");
+        assert_eq!(ox, (2400 - vw) / 2);
+        assert!((MIN_VIEW_H..SCREEN_H).contains(&view_h), "mene radku: {view_h}");
+    }
 }

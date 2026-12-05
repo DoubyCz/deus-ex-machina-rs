@@ -524,7 +524,9 @@ impl OldScroll {
     /// Vyska vyrezu v bodech stranky: original 464 (0x1D0), vyssi okno vic. Posouva dolni zonu
     /// a konec stranky; poloha se hned orizne, kdyz se okno zvetsi na konci stranky.
     pub fn set_view_height(&mut self, h: i32, page_rows: i32) {
-        self.view_h = h.max(0x1D0);
+        // nizsi nez original jen u velmi sirokeho okna (mobil na sirku); zony 0x50 nahore
+        // i dole se stale vejdou
+        self.view_h = h.max(200);
         self.y = self.y.min((page_rows * 16 - self.view_h - 1).max(0));
     }
 

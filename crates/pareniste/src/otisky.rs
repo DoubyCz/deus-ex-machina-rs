@@ -101,7 +101,7 @@ fn gpu_stejne_jako_cpu() {
     gpu.set_page(px, pw, ph);
     gpu.set_background(tex, pal);
     gpu.set_cursor(&v.cursor_pixels().expect("kurzor"), 8, 16);
-    for (w, h) in [(1280u32, 1024u32), (1920, 1080), (800, 1200)] {
+    for (w, h) in [(1280u32, 1024u32), (1920, 1080), (800, 1200), (2400, 1080)] {
         let (vp, view_h) = crate::present::issue_viewport(w, h);
         v.set_view_height(view_h);
         v.jump(40, 777);

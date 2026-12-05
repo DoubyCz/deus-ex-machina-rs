@@ -6,7 +6,7 @@
 //   <deus-ex-machina src="data/PAR03/PARENI03.EXE"></deus-ex-machina>
 //
 // Ovládání: myš (odkazy, pravé tlačítko zpět), kolečko a touchpad, šipky; na dotykovém
-// displeji klepnutí = klik, tah nahoru a dolů = scroll, swipe zleva doprava = krok zpět.
+// displeji klepnutí = klik, tah nahoru a dolů = scroll, swipe vlevo i vpravo = krok zpět.
 //
 // Atributy:
 //   src        cesta k EXE čísla (povinné; změna = otevře jiné číslo)
@@ -112,7 +112,7 @@ class DeusExMachina extends HTMLElement {
     p.addEventListener('mouseleave', () => { this.web?.mouse(undefined, undefined); this.dirty = true; this.roh(null); });
     p.addEventListener('mousedown', e => { zvuk(); this.focus(); this.web?.click(e.button, performance.now()); this.dirty = true; });
     p.addEventListener('contextmenu', e => e.preventDefault());
-    // dotyk (mobil): klepnuti = klik, tah nahoru/dolu = scroll s dojezdem, swipe zleva doprava =
+    // dotyk (mobil): klepnuti = klik, tah nahoru/dolu = scroll s dojezdem, swipe vlevo i vpravo =
     // krok zpet (jako prave tlacitko, ktere na dotykovem displeji neni)
     let t0 = null;
     const bod = t => { const r = p.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top]; };
@@ -146,7 +146,7 @@ class DeusExMachina extends HTMLElement {
         // klepnuti: kurzor na misto a klik
         this.web?.mouse(x, y);
         this.web?.click(0, performance.now());
-      } else if (t0.osa === 'x' && dx > 60 && Math.abs(dx) > 1.5 * Math.abs(dy) && dt < 800) {
+      } else if (t0.osa === 'x' && Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy) && dt < 800) {
         this.web?.click(2, performance.now());
       } else if (t0.osa === 'y') {
         this.web?.touch(0, true);

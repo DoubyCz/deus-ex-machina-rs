@@ -105,7 +105,7 @@ zpět tlačítkem nebo klávesou Esc.
 | `celaobrazovka` | `vyp` = skrýt tlačítko celé obrazovky |
 
 Ovládání: myš (odkazy, pravé tlačítko zpět), kolečko a touchpad, šipky; na mobilu klepnutí
-= klik, tah prstem nahoru a dolů = scroll, swipe zleva doprava = krok zpět.
+= klik, tah prstem nahoru a dolů = scroll, swipe vlevo i vpravo = krok zpět.
 
 Velikost: výchozí šířka 100 % a poměr 4:3, jinak podle CSS. Obraz vždy vyplní celou plochu
 prvku. Komponenta posílá události `stranka` (jméno nové stránky) a `chyba`.

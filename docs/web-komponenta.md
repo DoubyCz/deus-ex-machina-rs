@@ -86,7 +86,9 @@ stažených bajtů (WASM i data čísla dohromady). Pod pruhem je název prohlí
 autor a odkaz na GitHub.
 
 ## Velikost
-Prvek má výchozí šířku 100 % a poměr 4:3; přes celou obrazovku vyplní celý monitor. Jakákoli jiná velikost (CSS `width`, `height`,
+Prvek má výchozí šířku 100 % a poměr 4:3; přes celou obrazovku vyplní celý monitor. Na velmi
+širokém displeji (mobil na šířku) se měřítko řídí šířkou: je vidět celá šířka stránky s úzkým
+okrajem a méně řádků, zbytek se scrolluje. Jakákoli jiná velikost (CSS `width`, `height`,
 `aspect-ratio: auto`) funguje: obraz vyplní celou plochu prvku stejně jako okno Linuxové verze
 (široký prvek ukáže po stranách další část stránky, vysoký víc řádků).
 
@@ -99,7 +101,7 @@ Myš (odkazy, pravé tlačítko zpět), kolečko a touchpad, scrollovací zóny 
 okraje, šipky nahoru a dolů (prvek musí mít fokus; dostane ho kliknutím).
 
 Na dotykovém displeji (mobil, tablet): klepnutí = klik na odkaz, tah prstem nahoru a dolů =
-scroll stránky (jde za prstem, po puštění dojíždí), swipe zleva doprava = krok zpět. Stránku
+scroll stránky (jde za prstem, po puštění dojíždí), swipe vlevo i vpravo = krok zpět. Stránku
 webu kolem komponenty lze na mobilu posouvat tahem mimo komponentu.
 
 ## Zatím chybí
