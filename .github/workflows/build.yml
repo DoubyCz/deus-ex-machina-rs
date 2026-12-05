@@ -19,7 +19,7 @@ jobs:
   web:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -31,7 +31,7 @@ jobs:
           sudo apt-get install -y binaryen zip
       - name: Komponenta pro web
         run: tools/web.sh --jen
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pareniste-web
           path: target/web/pareniste-web.zip
@@ -40,13 +40,13 @@ jobs:
     # starsi glibc: binarka pobezi i na starsich distribucich
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Knihovny
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libwayland-dev libxkbcommon-dev pkg-config libfuse2 file
+          sudo apt-get install -y libasound2-dev libwayland-dev libxkbcommon-dev pkg-config libfuse2 file librsvg2-bin
       - name: Testy
         run: cargo test --release --workspace
       - name: Sestaveni
@@ -63,11 +63,13 @@ jobs:
           cp packaging/linux/pareniste.desktop AppDir/usr/share/applications/
           cp packaging/linux/pareniste.svg AppDir/usr/share/icons/hicolor/scalable/apps/
           cp packaging/linux/pareniste.desktop packaging/linux/pareniste.svg AppDir/
+          # ikona AppImage (.DirIcon) jako PNG z SVG
+          rsvg-convert -w 256 -h 256 packaging/linux/pareniste.svg -o AppDir/.DirIcon
           ln -s usr/bin/pareniste AppDir/AppRun
           curl -sSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool
           ARCH=x86_64 ./appimagetool AppDir Pareniste-x86_64.AppImage
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pareniste-linux
           path: |
@@ -79,10 +81,10 @@ jobs:
     needs: [web, linux]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: |
             pareniste-web.zip
