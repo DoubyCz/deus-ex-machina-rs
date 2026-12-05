@@ -479,3 +479,24 @@ fn prubeh_prolinani() {
         }
     }
 }
+
+/// Vysoky displej: kratka stranka je svisle uprostred a nescrolluje se; po navratu z ni ma dlouha
+/// stranka stejny vyhled jako predtim (drive se vyska vyhledu pri prechodu ztratila a na konec
+/// dlouhe stranky se "prilepilo" prazdne misto).
+#[test]
+fn vysoky_displej_kratka_stranka() {
+    let exe = root().join("CISLA_PARENISTE/rozbalene/PAR03/PARENI03.EXE");
+    let Some(issue) = crate::load_issue(&exe) else { return };
+    let mut v = crate::viewer::open(issue, "theme", None);
+    v.set_view_height(1400);
+    assert_eq!(v.pad_y(), 0, "dlouha stranka zacina nahore");
+    v.test_go("credits", false, true);
+    assert_eq!(v.pad_y(), (1400 - 464) / 2, "kratka stranka uprostred");
+    v.test_go("theme", true, true);
+    assert_eq!(v.page_name(), "theme");
+    assert_eq!(v.pad_y(), 0);
+    // vyhled zustal 1400 (bez noveho set_view_height): konec stranky je 4000 - 1400 - 1, ne vic
+    v.jump(76, 100_000);
+    let (_, y_end) = v.smooth_scroll();
+    assert!(y_end <= f64::from(4000 - 1400 - 1), "za konec stranky: {y_end}");
+}

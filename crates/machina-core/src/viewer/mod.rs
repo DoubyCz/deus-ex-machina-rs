@@ -297,7 +297,7 @@ impl Viewer {
     /// Puvodni prehravac nastaveni zapsal do sveho .EXE, tady zustava jen v pameti.
     fn click_checkbox(&mut self) -> bool {
         let Some((mx, my)) = self.mouse else { return false };
-        let (px, py) = (mx + self.scroll.x, my + self.scroll.y);
+        let (px, py) = (mx + self.scroll.x, my + self.scroll.y - self.pad_y());
         let Some(i) = self.page.checkboxes.iter().position(|c| px >= c.x && px < c.x + c.w && py >= c.y && py < c.y + c.h)
         else {
             return false;
@@ -428,11 +428,14 @@ impl Viewer {
             t.key = next_generation();
         }
         self.page_name = name.to_owned();
+        // vyska vyhledu (vysoke okno) zustava; jinak by se stranka dala odscrollovat za konec
+        let view_h = self.scroll.view_height();
         self.scroll = OldScroll::default();
         if let Some((x, y)) = self.restore.take() {
             self.scroll.x = x;
             self.scroll.y = y;
         }
+        self.scroll.set_view_height(view_h, self.page.rows);
         self.prev_scroll = self.shown_now();
         self.fade_in = Some(self.now);
     }
@@ -472,7 +475,7 @@ impl Viewer {
                     return;
                 }
                 let link = self.mouse.and_then(|(mx, my)| {
-                    let (px, py) = (mx + self.scroll.x, my + self.scroll.y);
+                    let (px, py) = (mx + self.scroll.x, my + self.scroll.y - self.pad_y());
                     self.page.links.iter().find(|l| px >= l.x && px < l.x + l.w && py >= l.y && py < l.y + l.h)
                 });
                 if let Some(target) = link.map(|l| l.target.clone()) {
@@ -581,6 +584,13 @@ impl Viewer {
             self.scroll.set_view_height(h, self.page.rows);
             self.prev_scroll = self.shown_now();
         }
+    }
+
+    /// Odsazeni stranky shora (body): stranka kratsi nez vyhled (vysoky displej) je svisle
+    /// uprostred. Do vysky obrazovky originalu (464) se nic nemeni.
+    #[must_use]
+    pub fn pad_y(&self) -> i32 {
+        ((self.scroll.view_height() - (self.page.rows * 16).max(SCREEN_H)).max(0)) / 2
     }
 
     /// Hybe se neco (scroll, stmivani)? Kdyz ne, aplikace nekresli a ceka na udalost.

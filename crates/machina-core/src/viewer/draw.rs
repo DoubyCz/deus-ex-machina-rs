@@ -122,7 +122,8 @@ impl Viewer {
         let (tx, ty) = self.scroll.pending_touch();
         let max_y = f64::from((self.page.rows * 16 - self.scroll.view_height() - 1).max(0));
         let max_x = f64::from(par94tex::MAX_X);
-        ((lerp(self.prev_scroll.0, x) + tx).clamp(0.0, max_x), (lerp(self.prev_scroll.1, y) + ty).clamp(0.0, max_y))
+        // kratka stranka na vysokem displeji svisle uprostred (`pad_y`)
+        ((lerp(self.prev_scroll.0, x) + tx).clamp(0.0, max_x), (lerp(self.prev_scroll.1, y) + ty).clamp(0.0, max_y) - f64::from(self.pad_y()))
     }
 
     /// Co je prave videt (bez interpolace): poloha, odraz a nezpracovany pohyb prstu. Uklada se
@@ -141,7 +142,7 @@ impl Viewer {
     /// v celych bodech s plnym jasem a kurzor je nad dialogem (jako `gpu_frame_still`).
     #[allow(clippy::cast_sign_loss, clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
     pub fn draw_scaled(&self, buf: &mut [u32], stride: usize, (ox, oy, vw, vh): (u32, u32, u32, u32), overlay: Option<&[u32]>) {
-        let (sx, sy) = if overlay.is_some() { (f64::from(self.scroll.x), f64::from(self.scroll.y)) } else { self.smooth_scroll() };
+        let (sx, sy) = if overlay.is_some() { self.still_scroll() } else { self.smooth_scroll() };
         // strankove prolinani (pod dialogem stoji): posun aktualniho pozadi a druhe pozadi
         let sweep = if overlay.is_none() { self.sweep_frame(stride as u32, (ox, oy, vw, vh)) } else { None };
         let (bx, by) = self.bg_scroll((sx, sy));
@@ -211,7 +212,7 @@ impl Viewer {
     /// Poloha scrollu v celych bodech (stranka pod dialogem stoji).
     #[must_use]
     pub fn still_scroll(&self) -> (f64, f64) {
-        (f64::from(self.scroll.x), f64::from(self.scroll.y))
+        (f64::from(self.scroll.x), f64::from(self.scroll.y - self.pad_y()))
     }
 
     /// Skok scrollu na `x`, `y` bez animace (testy shody GPU a CPU).

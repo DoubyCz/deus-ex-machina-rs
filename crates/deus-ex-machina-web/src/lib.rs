@@ -118,8 +118,10 @@ impl Web {
     /// Jeden snimek v case `now` (ms): kroky logiky v taktu originalu a obraz RGBA velikosti
     /// platna. Vraci ukazatel do pameti WASM (`frame_len` bajtu).
     pub fn render(&mut self, now: f64) -> *const u8 {
-        self.v.tick(now);
         let (w, h) = self.size;
+        // vyska vyhledu kazdy snimek (po prechodu stranky i po zmene velikosti)
+        self.v.set_view_height(issue_viewport(w, h).1);
+        self.v.tick(now);
         let n = (w * h) as usize;
         self.buf.resize(n, 0);
         self.v.draw_scaled(&mut self.buf, w as usize, issue_viewport(w, h).0, None);
