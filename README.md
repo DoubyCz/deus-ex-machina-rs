@@ -1,5 +1,6 @@
 # Deus ex Machina RS
 
+![Retro](https://img.shields.io/badge/Retro-diskmagy_1994--1997-8B5A2B?style=for-the-badge&logo=retroarch&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white)
 ![Vulkan](https://img.shields.io/badge/Vulkan-AC162C?style=for-the-badge&logo=vulkan&logoColor=white)
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-654FF0?style=for-the-badge&logo=webassembly&logoColor=white)
@@ -14,6 +15,10 @@ pro linuxový desktop. Je to reimplementace originálního enginu Deus ex Machin
 Štěpán Hrbek, a přehrávačů prvních čísel v jazyce Rust. Stránky vypadají a chovají se jako
 originál (sazba, nadpisy, obrázky, palety, scroll, kurzor), běží ale moderně: plynule v rytmu
 monitoru, v jakémkoli rozlišení a na širokoúhlých monitorech, v prohlížeči i na desktopu.
+
+Je to **retro projekt**: nejde o engine pro nové moderní projekty, ale o pohodlné zpřístupnění
+starých diskmagů vydávaných před desítkami let. Původní prohlížečka běžela jen pod DOSem, a to
+dnes bez emulátoru a znalostí z té doby zkrátka dostatečně přístupné není.
 
 **Demo:** [ukázka vložení do stránky archivu oldgames.sk](https://douby.cz/experimenty/deus-ex-machina-rs/oldgames-sk-preview/)
 (náhled integrace na stránce čísla Pařeniště 3, záložka "DM prohlížeč").
