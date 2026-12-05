@@ -98,5 +98,9 @@ Prvek má výchozí šířku 100 % a poměr 4:3; přes celou obrazovku vyplní c
 Myš (odkazy, pravé tlačítko zpět), kolečko a touchpad, scrollovací zóny u horního a dolního
 okraje, šipky nahoru a dolů (prvek musí mít fokus; dostane ho kliknutím).
 
+Na dotykovém displeji (mobil, tablet): klepnutí = klik na odkaz, tah prstem nahoru a dolů =
+scroll stránky (jde za prstem, po puštění dojíždí), swipe zleva doprava = krok zpět. Stránku
+webu kolem komponenty lze na mobilu posouvat tahem mimo komponentu.
+
 ## Zatím chybí
 Zvuk, shell s výběrem čísel, MiniHelp. Snímek skládá CPU ve WASM (WebGPU je další krok).

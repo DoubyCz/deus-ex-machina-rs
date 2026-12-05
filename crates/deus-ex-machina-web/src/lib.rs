@@ -73,6 +73,14 @@ impl Web {
         }
     }
 
+    /// Dotyk prstem (mobil): stranka jde za prstem, `dy` = posun prstu v pixelech platna
+    /// (nahoru zaporny), po zvednuti (`end`) dojizdi setrvacnosti jako u touchpadu.
+    pub fn touch(&mut self, dy: f64, end: bool) {
+        let ((_, _, _, vh), _) = issue_viewport(self.size.0, self.size.1);
+        // prst nahoru = stranka dal; 1:1 s prstem (body stranky na pixel platna)
+        self.v.touch(0.0, -dy * f64::from(SCREEN_H) / f64::from(vh.max(1)), end);
+    }
+
     /// Sipka nahoru / dolu (`down`), `pressed`.
     pub fn key(&mut self, down: bool, pressed: bool) {
         if down {

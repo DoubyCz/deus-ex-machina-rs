@@ -5,6 +5,9 @@
 //   <script type="module" src="deus-ex-machina.js"></script>
 //   <deus-ex-machina src="data/PAR03/PARENI03.EXE"></deus-ex-machina>
 //
+// Ovládání: myš (odkazy, pravé tlačítko zpět), kolečko a touchpad, šipky; na dotykovém
+// displeji klepnutí = klik, tah nahoru a dolů = scroll, swipe zleva doprava = krok zpět.
+//
 // Atributy:
 //   src        cesta k EXE čísla (povinné; změna = otevře jiné číslo)
 //   dat        cesta k .DAT (nepovinné; jinak se zkusí stejné jméno s příponou .DAT)
@@ -64,7 +67,7 @@ class DeusExMachina extends HTMLElement {
     root.innerHTML = `<style>
       :host { display: block; position: relative; width: 100%; aspect-ratio: 4 / 3; background: #000; outline: none; }
       :host(:fullscreen) { width: 100vw; height: 100vh; aspect-ratio: auto; }
-      canvas { display: block; width: 100%; height: 100%; cursor: none; }
+      canvas { display: block; width: 100%; height: 100%; cursor: none; touch-action: none; }
       .stav { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
               justify-content: center; gap: 10px; color: #ccc; font: 14px sans-serif; pointer-events: none; }
       .stav:empty { display: none; }
@@ -109,6 +112,49 @@ class DeusExMachina extends HTMLElement {
     p.addEventListener('mouseleave', () => { this.web?.mouse(undefined, undefined); this.dirty = true; this.roh(null); });
     p.addEventListener('mousedown', e => { zvuk(); this.focus(); this.web?.click(e.button, performance.now()); this.dirty = true; });
     p.addEventListener('contextmenu', e => e.preventDefault());
+    // dotyk (mobil): klepnuti = klik, tah nahoru/dolu = scroll s dojezdem, swipe zleva doprava =
+    // krok zpet (jako prave tlacitko, ktere na dotykovem displeji neni)
+    let t0 = null;
+    const bod = t => { const r = p.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top]; };
+    p.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) { t0 = null; return; }
+      e.preventDefault();
+      zvuk();
+      this.focus();
+      const [x, y] = bod(e.touches[0]);
+      t0 = { x, y, posledni: y, cas: performance.now(), osa: null };
+    }, { passive: false });
+    p.addEventListener('touchmove', e => {
+      if (!t0 || e.touches.length !== 1) return;
+      e.preventDefault();
+      const [x, y] = bod(e.touches[0]);
+      const dx = x - t0.x, dy = y - t0.y;
+      // osa podle prvniho zretelneho pohybu: svisle = scroll, vodorovne = swipe
+      if (!t0.osa && Math.hypot(dx, dy) > 10) t0.osa = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x';
+      if (t0.osa === 'y') {
+        this.web?.touch(y - t0.posledni, false);
+        t0.posledni = y;
+        this.dirty = true;
+      }
+    }, { passive: false });
+    p.addEventListener('touchend', e => {
+      if (!t0) return;
+      e.preventDefault();
+      const [x, y] = bod(e.changedTouches[0]);
+      const dx = x - t0.x, dy = y - t0.y, dt = performance.now() - t0.cas;
+      if (!t0.osa) {
+        // klepnuti: kurzor na misto a klik
+        this.web?.mouse(x, y);
+        this.web?.click(0, performance.now());
+      } else if (t0.osa === 'x' && dx > 60 && Math.abs(dx) > 1.5 * Math.abs(dy) && dt < 800) {
+        this.web?.click(2, performance.now());
+      } else if (t0.osa === 'y') {
+        this.web?.touch(0, true);
+      }
+      t0 = null;
+      this.dirty = true;
+    }, { passive: false });
+    p.addEventListener('touchcancel', () => { if (t0?.osa === 'y') this.web?.touch(0, true); t0 = null; });
     p.addEventListener('wheel', e => { e.preventDefault(); this.web?.wheel(e.deltaY, e.deltaMode === 1); this.dirty = true; }, { passive: false });
     const key = pressed => e => {
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
