@@ -500,3 +500,30 @@ fn vysoky_displej_kratka_stranka() {
     let (_, y_end) = v.smooth_scroll();
     assert!(y_end <= f64::from(4000 - 1400 - 1), "za konec stranky: {y_end}");
 }
+
+/// Prazdne misto pod obsahem: konec stranky podle hlavicky (rows*16) proti poslednimu radku
+/// s obsahem (`cargo test --release -p pareniste prazdno -- --ignored --nocapture`).
+#[test]
+#[ignore = "mereni"]
+fn prazdno_pod_obsahem() {
+    for n in 1..=4 {
+        let exe = root().join(format!("CISLA_PARENISTE/rozbalene/PAR0{n}/PARENI0{n}.EXE"));
+        let Some(issue) = crate::load_issue(&exe) else { continue };
+        let fonts = load_fonts(&issue);
+        let tex = textures(&issue, 1);
+        let mut v: Vec<(i32, String, i32, i32)> = Vec::new();
+        for e in issue.entries.iter().filter(|e| Issue::is_page(e)) {
+            let r = build(&issue, &fonts, &e.name, &tex, &[]);
+            let w = r.width as usize;
+            let last = r.pixels.chunks(w).rposition(|row| row.iter().any(|&p| p != 0)).map_or(0, |y| y as i32 + 1);
+            v.push((r.rows * 16 - last, e.name.clone(), r.rows * 16, last));
+        }
+        v.sort();
+        let gaps: Vec<i32> = v.iter().map(|x| x.0).collect();
+        let med = gaps[gaps.len() / 2];
+        eprintln!("c.{n}: {} stranek, prazdno pod obsahem median {med} bodu, max {:?}", v.len(), v.last().map(|x| (&x.1, x.0, x.2, x.3)));
+        for x in v.iter().filter(|x| x.1.starts_with("rec") || x.1 == "news" || x.1 == "retrib").take(6) {
+            eprintln!("   {} konec {} obsah do {} prazdno {}", x.1, x.2, x.3, x.0);
+        }
+    }
+}

@@ -7,9 +7,15 @@ obrazovku. Zpět klávesou Esc, nebo tlačítkem vpravo nahoře: po zapnutí cel
 vidět 3 sekundy, pak zmizí a ukáže se znovu po najetí myší do pravého horního rohu:
 
 ```html
-<script type="module" src="deus-ex-machina/deus-ex-machina.js"></script>
+<script type="module" src="deus-ex-machina/deus-ex-machina.js?v=0.4.4"></script>
 <deus-ex-machina src="data/PAR03/PARENI03.EXE"></deus-ex-machina>
 ```
+
+## Nová verze a cache prohlížečů
+Servery často posílají JS a WASM s dlouhou platností cache. Aby návštěvníci po nasazení nové
+verze nedostali starou, má adresa skriptu v HTML číslo verze: `deus-ex-machina.js?v=0.4.4`.
+Při nasazení nové verze ho změňte. Komponenta si stejné číslo připojí i k WASM a pomocnému
+skriptu sama.
 
 ## Co nahrát na server
 Balíček `target/web/deus-ex-machina-web.zip` (vyrobí ho `tools/web.sh --jen`), obsahuje:
@@ -101,7 +107,9 @@ Myš (odkazy, pravé tlačítko zpět), kolečko a touchpad, scrollovací zóny 
 okraje, šipky nahoru a dolů (prvek musí mít fokus; dostane ho kliknutím).
 
 Na dotykovém displeji (mobil, tablet): klepnutí = klik na odkaz, tah prstem nahoru a dolů =
-scroll stránky (jde za prstem, po puštění dojíždí), swipe vlevo i vpravo = krok zpět. Stránku
+scroll stránky (jde za prstem, po puštění dojíždí), swipe vlevo i vpravo = krok zpět. Kurzor
+se na dotykovém displeji nekreslí a autoscroll u horního a dolního okraje (závisí na poloze
+kurzoru) se nespouští. Stránku
 webu kolem komponenty lze na mobilu posouvat tahem mimo komponentu.
 
 ## Zatím chybí

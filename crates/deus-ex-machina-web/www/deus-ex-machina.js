@@ -22,10 +22,12 @@
 // Velikost: podle prvku (výchozí šířka 100 %, poměr 4:3); obraz vyplní celou plochu prvku.
 // WASM se načte ze složky `pkg/` vedle tohoto souboru.
 
-import init, { Web } from './pkg/deus_ex_machina_web.js';
+// verze v adrese souboru (cache buster): kazda verze ma pro prohlizec novou adresu, server muze
+// soubory cachovat dlouho (doplni `tools/web.sh` z Cargo.toml)
+import init, { Web } from './pkg/deus_ex_machina_web.js?v=__VERZE__';
 
 let wasm = null;
-const WASM = new URL('./pkg/deus_ex_machina_web_bg.wasm', import.meta.url);
+const WASM = new URL('./pkg/deus_ex_machina_web_bg.wasm?v=__VERZE__', import.meta.url);
 
 // stazeni souboru s prubehem: `prubeh(stazeno, celkem)`; celkem = 0, kdyz ho server nehlasi
 async function stahni(url, prubeh) {
@@ -143,9 +145,11 @@ class DeusExMachina extends HTMLElement {
       const [x, y] = bod(e.changedTouches[0]);
       const dx = x - t0.x, dy = y - t0.y, dt = performance.now() - t0.cas;
       if (!t0.osa) {
-        // klepnuti: kurzor na misto a klik
+        // klepnuti: poloha jen pro klik na odkaz, pak hned pryc (na dotykovem displeji
+        // se kurzor nekresli a nespousti ani scrollovaci zony u okraju, ty jsou pro mys)
         this.web?.mouse(x, y);
         this.web?.click(0, performance.now());
+        this.web?.mouse(undefined, undefined);
       } else if (t0.osa === 'x' && Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy) && dt < 800) {
         this.web?.click(2, performance.now());
       } else if (t0.osa === 'y') {

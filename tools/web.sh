@@ -12,7 +12,12 @@ wasm-bindgen --target web --no-typescript --out-dir $OUT/pkg target/wasm32-unkno
 wasm-opt -O3 --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals \
     $OUT/pkg/deus_ex_machina_web_bg.wasm -o $OUT/pkg/deus_ex_machina_web_bg.wasm
 # komponenta (deus-ex-machina.js + pkg/) a ukazkova stranka
-cp crates/deus-ex-machina-web/www/index.html crates/deus-ex-machina-web/www/deus-ex-machina.js $OUT/
+# verze z Cargo.toml do adres souboru (cache buster `?v=`)
+VERZE=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+for f in index.html deus-ex-machina.js; do
+    obsah=$(<crates/deus-ex-machina-web/www/$f)
+    printf '%s\n' "${obsah//__VERZE__/$VERZE}" > $OUT/$f
+done
 # balicek k predani (napr. adminovi webu): komponenta, WASM a navod, bez dat cisel
 rm -f $OUT/deus-ex-machina-web.zip
 (cd $OUT && cp "$ROOT/docs/web-komponenta.md" NAVOD.md && zip -q -r deus-ex-machina-web.zip deus-ex-machina.js pkg/deus_ex_machina_web.js pkg/deus_ex_machina_web_bg.wasm NAVOD.md && rm NAVOD.md)

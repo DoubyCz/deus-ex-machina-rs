@@ -87,10 +87,13 @@ jinak musí server dat povolit CORS.
 
 ### 3. Vložit do stránky
 ```html
-<script type="module" src="/deus-ex-machina/deus-ex-machina.js"></script>
+<script type="module" src="/deus-ex-machina/deus-ex-machina.js?v=0.4.4"></script>
 
 <deus-ex-machina src="/data/pareniste/PAR03/PARENI03.EXE"></deus-ex-machina>
 ```
+
+`?v=0.4.4` je číslo nasazené verze (cache buster): při nasazení nové verze ho změňte, aby
+prohlížeče návštěvníků nepoužily starou verzi z cache. Komponenta si stejně označí i svůj WASM.
 
 `src` je cesta k EXE souboru čísla (u čísel 1-4 `PARENI0x.EXE`, vedle něj případně `.DAT`).
 Komponenta se zobrazí na tom místě stránky. Tlačítkem "Celá obrazovka" vpravo nahoře jde přes celou obrazovku,
