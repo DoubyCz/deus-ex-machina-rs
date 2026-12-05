@@ -511,7 +511,10 @@ impl Viewer {
                     self.sound(Sound::Ok, 0.9);
                     self.go("menu", false);
                 } else if let Some(rect) = self.image_under_mouse() {
-                    // klik na obrazek: zvetseni pres celou obrazovku
+                    // klik na obrazek: zvetseni pres celou obrazovku; rozjeta stranka se zastavi
+                    // (po zavreni by dojezd uz nedaval smysl, obrazek mohl byt otevreny dlouho)
+                    self.scroll.stop();
+                    self.prev_scroll = self.scroll.display();
                     self.zoom = Some(Zoom { rect, scroll: self.still_scroll(), start: now, closing: None });
                 } else if !self.menu_mode && self.page_name != "setup" && self.page_name != "anketa" {
                     match self.list_step(1) {

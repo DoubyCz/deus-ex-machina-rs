@@ -7,13 +7,13 @@ obrazovku. Zpět klávesou Esc, nebo tlačítkem vpravo nahoře: po zapnutí cel
 vidět 3 sekundy, pak zmizí a ukáže se znovu po najetí myší do pravého horního rohu:
 
 ```html
-<script type="module" src="deus-ex-machina/deus-ex-machina.js?v=0.4.6"></script>
+<script type="module" src="deus-ex-machina/deus-ex-machina.js?v=0.4.7"></script>
 <deus-ex-machina src="data/PAR03/PARENI03.EXE"></deus-ex-machina>
 ```
 
 ## Nová verze a cache prohlížečů
 Servery často posílají JS a WASM s dlouhou platností cache. Aby návštěvníci po nasazení nové
-verze nedostali starou, má adresa skriptu v HTML číslo verze: `deus-ex-machina.js?v=0.4.6`.
+verze nedostali starou, má adresa skriptu v HTML číslo verze: `deus-ex-machina.js?v=0.4.7`.
 Při nasazení nové verze ho změňte. Komponenta si stejné číslo připojí i k WASM a pomocnému
 skriptu sama.
 

@@ -612,3 +612,47 @@ fn nahled_zvetseni() {
         std::fs::write(PathBuf::from(&dir).join(format!("zoom_{t}.ppm")), ppm).expect("zapis");
     }
 }
+
+/// Klik na obrazek behem dojezdu stranky dojezd zastavi: po zavreni obrazku stranka stoji
+/// tam, kde byla pri kliknuti.
+#[test]
+fn zvetseni_zastavi_dojezd() {
+    use crate::viewer::Button;
+    let exe = root().join("CISLA_PARENISTE/rozbalene/PAR04/PARENI04.EXE");
+    let Some(issue) = crate::load_issue(&exe) else { return };
+    let mut v = crate::viewer::open(issue, "retrib", None);
+    v.tick(0.0);
+    let r = *v.page_images().get(1).expect("retrib ma dva obrazky");
+    // touchpad: rychly tah dolu a pusteni, stranka dojizdi setrvacnosti
+    let mut t = 0.0;
+    for _ in 0..6 {
+        t += 16.6;
+        v.touch(0.0, 25.0, false);
+        v.tick(t);
+    }
+    v.touch(0.0, 0.0, true);
+    t += 16.6;
+    v.tick(t);
+    assert!(v.is_active(), "stranka dojizdi");
+    let (sx, sy) = v.still_scroll();
+    // mys na obrazek (y obrazovky = y stranky - scroll)
+    #[allow(clippy::cast_possible_truncation)]
+    let my = (r.y + r.h / 2 - sy as i32).clamp(100, 300);
+    #[allow(clippy::cast_possible_truncation)]
+    let mx = r.x + r.w / 2 - sx as i32;
+    v.mouse = Some((mx, my));
+    v.click(Button::Left, t);
+    assert!(v.zoomed(), "klik na obrazek");
+    let pri_kliku = v.still_scroll();
+    v.tick(t + 3000.0);
+    v.click(Button::Left, t + 3000.0);
+    v.mouse = None;
+    v.tick(t + 3500.0);
+    assert!(!v.zoomed());
+    // dost dlouho na to, aby dojezd i navrat okrajovych zon (po touchpadu) skoncil
+    for k in 1..240 {
+        v.tick(t + 3500.0 + f64::from(k) * 16.6);
+        assert_eq!(v.still_scroll(), pri_kliku, "po zavreni obrazku stranka nedojizdi");
+    }
+    assert!(!v.is_active(), "a nic se nehybe");
+}

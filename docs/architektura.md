@@ -147,7 +147,8 @@ spustí animaci (300 ms, smoothstep): obrázek se z místa na stránce zvětší
 zachovanými proporcemi, zbytek ztmavne do černa (`Viewer::zoom_frame`, `par94fx::ZoomFrame`).
 Bere se přímo z vysázené stránky (nejbližší soused), takže vypadá přesně jako na stránce.
 Zavření kliknutím, pravým tlačítkem, swipem nebo Esc, animace jde zpět z místa, kde právě je.
-Pod zvětšením stránka stojí. GPU = CPU bit po bitu (test `zvetseni_obrazku`).
+Pod zvětšením stránka stojí: klik na obrázek zastaví i rozjetý dojezd (setrvačnost, kolečko,
+odraz), po zavření obrázku stránka zůstane, kde byla (test `zvetseni_zastavi_dojezd`). GPU = CPU bit po bitu (test `zvetseni_obrazku`).
 
 ### 2. Pevný takt logiky, plynulé zobrazení
 Scroll počítá v taktu originálu 60,2 Hz (zóny, setrvačnost, kolečko, odraz), zobrazení jde

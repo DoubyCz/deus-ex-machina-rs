@@ -383,6 +383,18 @@ impl OldScroll {
             || self.zones < 1.0
     }
 
+    /// Zastavit veskery dojezd (setrvacnost touchpadu a prstu, zbytek kolecka, impulzy zon,
+    /// pruzny odraz): stranka zustane stat tam, kde je.
+    pub fn stop(&mut self) {
+        self.vx = [0; 20];
+        self.vy = [0; 20];
+        self.pending = (0.0, 0.0);
+        self.soft = 0.0;
+        self.touch = Touch::default();
+        self.bounce = (0.0, 0.0);
+        self.moved = false;
+    }
+
     /// Prijezd na horni nebo dolni kraj stranky (Machina `Smoothin`): sila narazu podle rychlosti
     /// a odraz polovicni rychlosti, ktery pruzina vrati zpet. Kdyz stranka uz na kraji stoji
     /// a dal se tlaci, nic se nedeje (Machina pocita naraz jen pri pohybu, `now <> old`).
