@@ -11,6 +11,8 @@ CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-4} cargo build --release -p deus-ex-machina
 wasm-bindgen --target web --no-typescript --out-dir $OUT/pkg target/wasm32-unknown-unknown/release/deus_ex_machina_web.wasm
 wasm-opt -O3 --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals \
     $OUT/pkg/deus_ex_machina_web_bg.wasm -o $OUT/pkg/deus_ex_machina_web_bg.wasm
+# stary wasm-opt (binaryen 108) pokazi export tabulek, v prohlizeci by zustala cerna plocha
+python3 tools/wasm-kontrola.py $OUT/pkg/deus_ex_machina_web_bg.wasm
 # komponenta (deus-ex-machina.js + pkg/) a ukazkova stranka
 # verze z Cargo.toml do adres souboru (cache buster `?v=`)
 VERZE=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)

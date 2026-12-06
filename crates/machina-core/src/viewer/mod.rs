@@ -639,6 +639,12 @@ impl Viewer {
         }
     }
 
+    /// Zaskrtavatka aktualni stranky (oblasti na strance).
+    #[must_use]
+    pub fn page_checkboxes(&self) -> &[crate::par94page::Link] {
+        &self.page.checkboxes
+    }
+
     /// Obrazky aktualni stranky (obdelniky na strance).
     #[must_use]
     pub fn page_images(&self) -> &[crate::par94page::ImageRect] {

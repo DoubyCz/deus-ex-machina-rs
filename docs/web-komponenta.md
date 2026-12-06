@@ -7,13 +7,24 @@ obrazovku. Zpět klávesou Esc, nebo tlačítkem vpravo nahoře: po zapnutí cel
 vidět 3 sekundy, pak zmizí a ukáže se znovu po najetí myší do pravého horního rohu:
 
 ```html
-<script type="module" src="deus-ex-machina/deus-ex-machina.js?v=0.4.7"></script>
+<script type="module" src="deus-ex-machina/deus-ex-machina.js?v=0.4.8"></script>
 <deus-ex-machina src="data/PAR03/PARENI03.EXE"></deus-ex-machina>
 ```
 
+## Chyby
+Když číslo nejde otevřít, komponenta to napíše na svou plochu i do konzole prohlížeče
+a vyvolá událost `chyba` (text v `detail`): chybějící atribut `src`, soubor nenalezen (s adresou
+a HTTP stavem), soubor není EXE diskmagu, číslo potřebuje `.DAT` a ten chybí nebo je kratší.
+`.DAT` má jen část čísel (Pařeniště 3 a 4): když není zadaný atributem `dat`, zkusí se stejné jméno
+s příponou `.DAT` a jeho chybění vadí jen číslu, které ho potřebuje.
+
+Na webu se číslo neptá na nastavení (stránka `setup`): volba se nikam neuloží a původní,
+nikdy nespuštěné EXE by se ptalo při každé návštěvě. Začíná se jako po nastavení, u čísel 1 a 2
+úvodem `presents`.
+
 ## Nová verze a cache prohlížečů
 Servery často posílají JS a WASM s dlouhou platností cache. Aby návštěvníci po nasazení nové
-verze nedostali starou, má adresa skriptu v HTML číslo verze: `deus-ex-machina.js?v=0.4.7`.
+verze nedostali starou, má adresa skriptu v HTML číslo verze: `deus-ex-machina.js?v=0.4.8`.
 Při nasazení nové verze ho změňte. Komponenta si stejné číslo připojí i k WASM a pomocnému
 skriptu sama.
 

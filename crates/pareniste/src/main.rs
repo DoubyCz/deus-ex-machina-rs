@@ -72,8 +72,11 @@ fn discover(args: &[&String]) -> Vec<IssueEntry> {
     let mut found: Vec<IssueEntry> = paths
         .iter()
         .filter_map(|p| {
-            let issue = load_issue(p);
-            if issue.is_none() {
+            let mut issue = load_issue(p);
+            if let Some(problem) = issue.as_ref().and_then(Issue::dat_problem) {
+                eprintln!("{}: {problem}, přeskakuji", p.display());
+                issue = None;
+            } else if issue.is_none() {
                 if p.exists() {
                     eprintln!("{}: není to číslo diskmagu (nenašel jsem tabulku souborů), přeskakuji", p.display());
                 } else {

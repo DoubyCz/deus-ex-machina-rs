@@ -348,6 +348,24 @@ impl Issue {
         self.entries.iter().find(|e| e.name.eq_ignore_ascii_case(name))
     }
 
+    /// Potrebuje cislo soubor `.DAT` (cast souboru je v nem, c. 3)?
+    #[must_use]
+    pub fn needs_dat(&self) -> bool {
+        self.entries.iter().any(|e| e.file == 1)
+    }
+
+    /// Co je spatne s `.DAT` (chybi, nebo je kratsi, nez tabulka souboru v EXE potrebuje),
+    /// `None` = v poradku nebo ho cislo nepotrebuje.
+    #[must_use]
+    pub fn dat_problem(&self) -> Option<&'static str> {
+        let need = self.entries.iter().filter(|e| e.file == 1).map(|e| e.offset + e.len).max()?;
+        match &self.dat {
+            None => Some("číslo potřebuje i soubor .DAT, ten chybí"),
+            Some(d) if d.len() < need => Some("soubor .DAT je kratší, než číslo potřebuje (poškozený, nebo z jiného čísla)"),
+            Some(_) => None,
+        }
+    }
+
     /// Pripoji obsah `PARENIxx.DAT` (c. 3).
     pub fn attach_dat(&mut self, dat: Vec<u8>) {
         self.dat = Some(dat);

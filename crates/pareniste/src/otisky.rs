@@ -656,3 +656,59 @@ fn zvetseni_zastavi_dojezd() {
     }
     assert!(!v.is_active(), "a nic se nehybe");
 }
+
+/// Chybejici nebo kratky `.DAT` se hlasi (c. 3 a 4 ho potrebuji), cisla 1 a 2 ho nemaji.
+#[test]
+fn kontrola_dat() {
+    let dir = root().join("CISLA_PARENISTE/rozbalene");
+    let Ok(exe3) = std::fs::read(dir.join("PAR03/PARENI03.EXE")) else { return };
+    let Ok(dat3) = std::fs::read(dir.join("PAR03/PARENI03.DAT")) else { return };
+    let mut i = machina_core::par94::Issue::parse(exe3).expect("c. 3");
+    assert!(i.needs_dat());
+    assert!(i.dat_problem().is_some(), "bez .DAT");
+    i.attach_dat(dat3[..1000].to_vec());
+    assert!(i.dat_problem().is_some(), "kratky .DAT");
+    i.attach_dat(dat3);
+    assert_eq!(i.dat_problem(), None);
+    for n in [1, 2] {
+        let Some(i) = crate::load_issue(&dir.join(format!("PAR0{n}/PARENI0{n}.EXE"))) else { continue };
+        assert!(!i.needs_dat() && i.dat_problem().is_none(), "c. {n} .DAT nepotrebuje");
+    }
+    // c. 4 ho ma taky, vedle EXE je
+    if let Some(i) = crate::load_issue(&dir.join("PAR04/PARENI04.EXE")) {
+        assert!(i.needs_dat() && i.dat_problem().is_none(), "c. 4 s .DAT");
+    }
+}
+
+/// Nastaveni c. 1 z puvodniho (nikdy nespusteneho) EXE: OK projde jen s volbou v obou dvojicich
+/// (jako original), pak se jde na titulku.
+#[test]
+fn setup_c1_ok() {
+    use crate::viewer::Button;
+    let exe = root().join("CISLA_PARENISTE/rozbalene/PAR01/PARENI01.EXE");
+    let Ok(mut data) = std::fs::read(&exe) else { return };
+    data[0x1A] = 0; // bajt nastaveni jako v distribuci: ptat se
+    let issue = machina_core::par94::Issue::parse(data).expect("c. 1");
+    assert!(issue.ask_setup());
+    let start = machina_core::viewer::start_page(&issue, issue.menu_mode());
+    assert_eq!(start, "setup");
+    let mut v = crate::viewer::open(issue, &start, None);
+    v.tick(0.0);
+    let boxy: Vec<_> = v.page_checkboxes().to_vec();
+    eprintln!("zaskrtavatka: {:?}", boxy.iter().map(|c| (c.x, c.y, c.w, c.h)).collect::<Vec<_>>());
+    let mut t = 100.0;
+    let mut klik = |v: &mut crate::viewer::Viewer, i: usize| {
+        let c = &boxy[i];
+        v.mouse = Some((c.x + c.w / 2 - 76, c.y + c.h / 2));
+        v.click(Button::Left, t);
+        t += 2000.0;
+        v.tick(t);
+    };
+    let posledni = boxy.len() - 1;
+    klik(&mut v, posledni);
+    assert_eq!(v.page_name(), "setup", "OK bez volby neprojde");
+    klik(&mut v, 0);
+    klik(&mut v, 2);
+    klik(&mut v, posledni);
+    assert_ne!(v.page_name(), "setup", "OK s volbou projde");
+}

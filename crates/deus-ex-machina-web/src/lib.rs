@@ -34,10 +34,16 @@ impl Web {
     /// Cislo z bajtu EXE (a `.DAT`, kdyz ho cislo ma); `now` = `performance.now()`.
     #[wasm_bindgen(constructor)]
     pub fn new(exe: Vec<u8>, dat: Option<Vec<u8>>, seed: u32, now: f64) -> Result<Web, String> {
-        let mut issue = Issue::parse(exe).ok_or("tabulka souboru v EXE nenalezena")?;
+        let mut issue = Issue::parse(exe).ok_or("soubor není EXE diskmagu Deus ex Machina (nenašel jsem v něm tabulku souborů)")?;
         if let Some(d) = dat {
             issue.attach_dat(d);
         }
+        if let Some(p) = issue.dat_problem() {
+            return Err(p.to_owned());
+        }
+        // na webu se na nastaveni neptat (bit 1 "neptat se"): volba se nikam neulozi a nezkonfigurovane
+        // EXE (bajt nastaveni 0, jak cislo vyslo) by stranku `setup` ukazovalo pri kazde navsteve
+        issue.set_settings(issue.settings() | 2);
         let start = start_page(&issue, issue.menu_mode());
         let mut v = Viewer::new(issue, &start, None, SYSTEM_DM, seed, now);
         v.parallax = Some(PARALLAX);

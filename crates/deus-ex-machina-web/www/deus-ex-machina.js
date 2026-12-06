@@ -30,9 +30,16 @@ let wasm = null;
 const WASM = new URL('./pkg/deus_ex_machina_web_bg.wasm?v=__VERZE__', import.meta.url);
 
 // stazeni souboru s prubehem: `prubeh(stazeno, celkem)`; celkem = 0, kdyz ho server nehlasi
+// stazeni souboru s prubehem; chyba = vyjimka s adresou a duvodem (nikdy tise)
+class Chybi extends Error {}
 async function stahni(url, prubeh) {
-  const r = await fetch(url);
-  if (!r.ok) return null;
+  let r;
+  try {
+    r = await fetch(url);
+  } catch {
+    throw new Error(`${url} se nepodařilo stáhnout (síť nebo CORS)`);
+  }
+  if (!r.ok) throw new Chybi(`${url} nenalezeno (HTTP ${r.status})`);
   const celkem = Number(r.headers.get('content-length')) || 0;
   if (!r.body) return new Uint8Array(await r.arrayBuffer());
   const kusy = [];
@@ -73,6 +80,7 @@ class DeusExMachina extends HTMLElement {
       .stav { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
               justify-content: center; gap: 10px; color: #ccc; font: 14px sans-serif; pointer-events: none; }
       .stav:empty { display: none; }
+      .stav.chyba { color: #ff9a8a; padding: 0 10%; text-align: center; line-height: 1.5; overflow-wrap: anywhere; }
       .pruh { width: min(60%, 320px); height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
       .pruh i { display: block; height: 100%; width: 0; background: #e0a000; transition: width 0.1s; }
       .autor { margin-top: 14px; font-size: 12px; color: #888; text-align: center; line-height: 1.6; }
@@ -229,7 +237,9 @@ class DeusExMachina extends HTMLElement {
   }
 
   attributeChangedCallback(name) {
-    if (!this.isConnected) return;
+    // pocatecni atributy prijdou jeste pred connectedCallback (i u prvku, ktery uz ve strance je
+    // a skript ho jen povysi); ten cislo otevre sam, jinak by se EXE a DAT stahovaly dvakrat
+    if (!this.running) return;
     if (name === 'src' || name === 'dat') this.otevri();
     else this.nastaveni();
   }
@@ -244,8 +254,13 @@ class DeusExMachina extends HTMLElement {
 
   async otevri() {
     const src = this.getAttribute('src');
-    if (!src) return;
     const id = ++this.loading;
+    this.stav.classList.remove('chyba');
+    if (!src) {
+      this.stav.textContent = 'Diskmag nejde otevřít: chybí atribut src (cesta k EXE souboru čísla).';
+      this.stav.classList.add('chyba');
+      return;
+    }
     // ukazatel nacitani: na webu se stahuje WASM (1,6 MB) a data cisla, zpracovani je rychle
     this.stav.innerHTML = '<span>Načítám diskmag…</span><div class="pruh"><i></i></div>'
       + '<div class="autor"><b>Deus ex Machina RS</b>, reimplementace originálního enginu Deus ex Machina<br>'
@@ -264,25 +279,37 @@ class DeusExMachina extends HTMLElement {
     };
     try {
       const datUrl = this.getAttribute('dat') ?? src.replace(/\.exe$/i, '.DAT');
+      let datChyba = null;
       const [, exe, dat] = await Promise.all([
-        wasm ? null : (wasm = stahni(WASM, prubeh('wasm')).then(b => {
-          if (!b) throw new Error('pkg/deus_ex_machina_web_bg.wasm nenalezeno');
-          return init({ module_or_path: b });
-        }).catch(e => { wasm = null; throw e; })),
+        wasm ? null : (wasm = stahni(WASM, prubeh('wasm')).then(b => init({ module_or_path: b }))
+          .catch(e => { wasm = null; throw e; })),
         stahni(src, prubeh('exe')),
-        stahni(datUrl, prubeh('dat')),
+        // .DAT ma jen nektera cisla: odvozena adresa smi chybet (jadro pak overi, jestli ho cislo
+        // nepotrebuje), zadana atributem `dat` ne
+        stahni(datUrl, prubeh('dat')).catch(e => {
+          if (e instanceof Chybi && !this.hasAttribute('dat')) { datChyba = e.message; return null; }
+          throw e;
+        }),
       ]);
       await wasm;
       if (id !== this.loading) return;
-      if (!exe) throw new Error(`${src} nenalezeno`);
       this.web?.free();
+      this.web = null;
       this.buffers = [];
-      this.web = new Web(exe, dat ?? undefined, (Math.random() * 2 ** 32) >>> 0, performance.now());
+      try {
+        this.web = new Web(exe, dat ?? undefined, (Math.random() * 2 ** 32) >>> 0, performance.now());
+      } catch (e) {
+        // chyba z jadra (retezec): ke ktere adrese patri
+        const duvod = String(e.message ?? e);
+        throw new Error(duvod.includes('.DAT') ? `${duvod}: ${datChyba ?? datUrl}` : `${src}: ${duvod}`);
+      }
       this.nastaveni();
       this.velikost();
       this.stav.innerHTML = '';
     } catch (e) {
-      this.stav.textContent = `chyba: ${e.message ?? e}`;
+      this.stav.textContent = `Diskmag nejde otevřít: ${e.message ?? e}`;
+      this.stav.classList.add('chyba');
+      console.error('deus-ex-machina:', e);
       this.dispatchEvent(new CustomEvent('chyba', { detail: String(e.message ?? e) }));
     }
   }

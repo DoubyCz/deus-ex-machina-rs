@@ -14,6 +14,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   WASM_BINDGEN: "0.2.130"
+  BINARYEN: "133"
 
 jobs:
   web:
@@ -27,8 +28,11 @@ jobs:
       - name: wasm-bindgen a wasm-opt
         run: |
           cargo install wasm-bindgen-cli --version "$WASM_BINDGEN" --locked
+          # binaryen z Ubuntu (108) pokazi export tabulky externref, proto oficialni build
+          curl -sSfL "https://github.com/WebAssembly/binaryen/releases/download/version_$BINARYEN/binaryen-version_$BINARYEN-x86_64-linux.tar.gz" | tar xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/binaryen-version_$BINARYEN/bin" >> "$GITHUB_PATH"
           sudo apt-get update
-          sudo apt-get install -y binaryen zip
+          sudo apt-get install -y zip
       - name: Komponenta pro web
         run: tools/web.sh --jen
       - uses: actions/upload-artifact@v7
